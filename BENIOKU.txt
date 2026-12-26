@@ -107,6 +107,11 @@ rapor.txt         "Sorun Raporu Olustur" butonuna basinca olusur.
   Yonetim panelindeki "Roblox Onbellek Temizle" butonuna basin ve
   ardindan "Akilli Secici (Test)" ile en uygun profili buldurun.
 
+- Roblox veya Discord tarayicida yavas aciliyorsa (QUIC / HTTP3):
+  Adres cubuguna "chrome://flags/#enable-quic" (Edge icin
+  "edge://flags/#enable-quic") yazin, "Experimental QUIC protocol"
+  ayarini "Disabled" yapip tarayiciyi yeniden baslatin.
+
 - Kaldirmak icin:
   "Kaldir.bat" dosyasina cift tiklayin.
 

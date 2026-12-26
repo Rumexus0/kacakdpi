@@ -1,5 +1,7 @@
 # KacakDPI (v2.0)
 
+[![Son Sürümü İndir (ZIP)](https://img.shields.io/badge/İndir-KacakDPI%20v2.0%20(.zip)-10b981?style=for-the-badge)](https://github.com/Rumexus0/kacakdpi/releases/latest)
+
 Klasik siyah CMD penceresi yerine **modern koyu temalı yönetim paneli**, **sistem tepsisi (Tray)**, **etki edilen web siteleri canlı testi**, **gizli arka plan motoru**, **çoklu uygulama takibi (Roblox, Discord, Steam)** ve **soru-cevap kurulum sihirbazı** içeren DPI bypass aracı.
 
 Tüm betikler (`kacakdpi_core.ps1`, `KacakDPI_GUI.ps1`, `kurulum_sihirbazi.ps1`, `kaldir.ps1`) doğrudan **KacakDPI**'a aittir; harici `.cmd` profil veya servis dosyaları içermez.
@@ -8,9 +10,13 @@ Tüm betikler (`kacakdpi_core.ps1`, `KacakDPI_GUI.ps1`, `kurulum_sihirbazi.ps1`,
 
 ## Hızlı Başlangıç
 
-- **Modern Yönetim Paneli (Önerilen):** `KacakDPI.bat` veya `KacakDPI.vbs` (siyah CMD penceresi açılmaz).
-- **Soru-Cevap Kurulum Sihirbazı:** `kurulum.bat`.
-- **Temiz Kaldırma:** `Kaldir.bat` (Windows servisleri, kısayol ve isteğe bağlı ayar/logları kaldırır).
+1. [Releases sayfasından](https://github.com/Rumexus0/kacakdpi/releases/latest) **`KacakDPI-v2.0.zip`** dosyasını indirin ve bir klasöre çıkarın.
+2. İlk kurulum için **`kurulum.bat`** dosyasını açın (tüm siteleri test edip en uygun profili otomatik seçer).
+3. Sonrasında **`KacakDPI.bat`** veya masaüstündeki **KacakDPI** kısayolundan **BAŞLAT** demeniz yeterli (siyah CMD penceresi açılmaz).
+4. **Temiz Kaldırma:** **`Kaldir.bat`** (Windows servisleri, kısayol ve isteğe bağlı ayar/logları kaldırır).
+
+> **Tarayıcıda siteler yavaş açılıyorsa (QUIC / HTTP3):**
+> Chrome/Edge adres çubuğuna `chrome://flags/#enable-quic` (Edge: `edge://flags/#enable-quic`) yazıp **Experimental QUIC protocol** ayarını **Disabled** yapın ve tarayıcıyı yeniden başlatın.
 
 ## Dosya Yapısı
 
