@@ -110,29 +110,23 @@ $pnlMain.Size = New-Object System.Drawing.Size(436, 134)
 $form.Controls.Add($pnlMain)
 
 $lblProfileTitle = New-Object System.Windows.Forms.Label
-$lblProfileTitle.Text = "AKT$([char]0x0130)F PROF$([char]0x0130)L"
+$lblProfileTitle.Text = "AKT$([char]0x0130)F PROF$([char]0x0130)L (OTOMAT$([char]0x0130)K)"
 $lblProfileTitle.Font = $fontSec
 $lblProfileTitle.ForeColor = $cMuted
 $lblProfileTitle.Location = New-Object System.Drawing.Point(16, 12)
 $lblProfileTitle.AutoSize = $true
 $pnlMain.Controls.Add($lblProfileTitle)
 
-$cmbProfile = New-Object System.Windows.Forms.ComboBox
-$cmbProfile.DropDownStyle = 'DropDownList'
-$cmbProfile.BackColor = $cCardAlt
-$cmbProfile.ForeColor = $cText
-$cmbProfile.FlatStyle = 'Flat'
-$cmbProfile.Font = $fontSub
-$cmbProfile.Location = New-Object System.Drawing.Point(16, 32)
-$cmbProfile.Size = New-Object System.Drawing.Size(230, 28)
-$profileFiles = @()
-foreach ($key in $script:KacakProfiles.Keys) {
-    [void]$cmbProfile.Items.Add($script:KacakProfiles[$key].Name)
-    $profileFiles += $key
-}
-$selIdx = [array]::IndexOf($profileFiles, $script:cfg['profile'])
-if ($selIdx -ge 0) { $cmbProfile.SelectedIndex = $selIdx } elseif ($cmbProfile.Items.Count -gt 0) { $cmbProfile.SelectedIndex = 0 }
-$pnlMain.Controls.Add($cmbProfile)
+$lblProfileAuto = New-Object System.Windows.Forms.Label
+$lblProfileAuto.Text = $script:cfg['profileName']
+$lblProfileAuto.Font = New-Object System.Drawing.Font 'Segoe UI', 10, ([System.Drawing.FontStyle]::Bold)
+$lblProfileAuto.ForeColor = $cAccent
+$lblProfileAuto.BackColor = $cCardAlt
+$lblProfileAuto.TextAlign = 'MiddleLeft'
+$lblProfileAuto.Padding = New-Object System.Windows.Forms.Padding(8, 0, 0, 0)
+$lblProfileAuto.Location = New-Object System.Drawing.Point(16, 32)
+$lblProfileAuto.Size = New-Object System.Drawing.Size(230, 28)
+$pnlMain.Controls.Add($lblProfileAuto)
 
 $lblDnsInfo = New-Object System.Windows.Forms.Label
 $lblDnsInfo.Text = 'DNS: -  |  Servis: Yok'
@@ -388,17 +382,13 @@ function Save-CurrentPrefs {
     $script:cfg['notifications'] = $chkNotif.Checked
     $script:cfg['autoRefreshOnNetworkChange'] = $chkNetWatch.Checked
     $script:cfg['minimizeToTray'] = $chkTray.Checked
-    if ($cmbProfile.SelectedIndex -ge 0) {
-        $pf = $profileFiles[$cmbProfile.SelectedIndex]
-        $script:cfg['profile'] = $pf
-        $script:cfg['profileName'] = $script:KacakProfiles[$pf].Name
-    }
     Save-KacakConfig $script:cfg | Out-Null
 }
 
 function Update-UIState {
     $running = Test-KacakEngineRunning
     $pf = $script:cfg['profile']
+    $lblProfileAuto.Text = $script:cfg['profileName']
     $dns = if ($script:KacakProfiles.Contains($pf)) { $script:KacakProfiles[$pf].ShortDns } else { '-' }
     $svcs = @(Get-KacakServices)
     $svcTxt = if ($svcs.Count -gt 0) { [string]$svcs[0].Status } else { 'Yok' }
@@ -519,18 +509,6 @@ $miAuto.Add_Click({
     Update-UIState
 })
 
-$cmbProfile.Add_SelectedIndexChanged({
-    if ($cmbProfile.SelectedIndex -ge 0) {
-        Save-CurrentPrefs
-        if (Test-KacakEngineRunning) {
-            if (Start-KacakEngine -ProfileFile $script:cfg['profile']) {
-                Notify-User "KacakDPI" ("Profil de$([char]0x011F)i$([char]0x015F)tirildi: " + $script:cfg['profileName']) "Info"
-            }
-        }
-        Update-UIState
-    }
-})
-
 $chkRoblox.Add_CheckedChanged({ Save-CurrentPrefs; Refresh-SitesList })
 $chkDiscord.Add_CheckedChanged({ Save-CurrentPrefs; Refresh-SitesList })
 $chkSteam.Add_CheckedChanged({ Save-CurrentPrefs; Refresh-SitesList })
@@ -542,7 +520,7 @@ $btnTestSites.Add_Click({ Test-AllListedSites })
 
 $btnSmart.Add_Click({
     $btnSmart.Enabled = $false
-    $btnSmart.Text = 'Test ediliyor...'
+    $btnSmart.Text = "Test ediliyor..."
     $btnToggle.Enabled = $false
     try {
         $res = Invoke-KacakSmartPicker -TargetKeys $script:cfg['targets'] -OnProgress {
@@ -552,12 +530,11 @@ $btnSmart.Add_Click({
         }
         if ($res.Winner) {
             $script:cfg = Load-KacakConfig
-            $idx = [array]::IndexOf($profileFiles, $script:cfg['profile'])
-            if ($idx -ge 0) { $cmbProfile.SelectedIndex = $idx }
-            Notify-User "KacakDPI - Ak$([char]0x0131)ll$([char]0x0131) Se$([char]0x00E7)ici" ('En iyi profil: ' + $res.Winner.Name + ' (' + $res.Winner.AvgMs + ' ms)') "Info"
-            $lblLatency.Text = 'En iyi: ' + $res.Winner.Name + ' (' + $res.Winner.AvgMs + ' ms)'
+            $lblProfileAuto.Text = $script:cfg['profileName']
+            Notify-User "KacakDPI - Otomatik Profil" ("Se$([char]0x00E7)ilen profil: " + $res.Winner.Name + " (" + $res.Winner.Ok + "/" + $res.Winner.Total + ", " + $res.Winner.AvgMs + " ms)") "Info"
+            $lblLatency.Text = "Se$([char]0x00E7)ildi: " + $res.Winner.Ok + "/" + $res.Winner.Total + " (" + $res.Winner.AvgMs + " ms)"
         } else {
-            Notify-User "KacakDPI - Ak$([char]0x0131)ll$([char]0x0131) Se$([char]0x00E7)ici" "$([char]0x00C7)al$([char]0x0131)$([char]0x015F)an profil bulunamad$([char]0x0131)." 'Warning'
+            Notify-User "KacakDPI" "$([char]0x00C7)al$([char]0x0131)$([char]0x015F)an profil bulunamad$([char]0x0131)." 'Warning'
             $lblLatency.Text = "$([char]0x00C7)al$([char]0x0131)$([char]0x015F)an profil bulunamad$([char]0x0131)"
         }
     } finally {

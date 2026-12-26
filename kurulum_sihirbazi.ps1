@@ -188,51 +188,26 @@ if (Ask-Yn $(if ($Lang -eq 'EN') { 'Clear Roblox cache (%TEMP%\Roblox) now?' } e
     }
 }
 
-# --- ADIM 3: Profil Secimi (Otomatik vs Elle) ---
-Write-Step '3/5' $(if ($Lang -eq 'EN') { 'DNS Profile Selection' } else { 'DNS Profil Secimi' })
-Write-Host '   [1] Akilli Secici ile otomatik bul (Onerilen, 2-5 dk)' -ForegroundColor Green
-Write-Host '   [2] Kendim elle sec (Google / Cloudflare / AdGuard / Quad9)' -ForegroundColor Gray
-Write-Host ''
-Write-Host '   Seciminiz (1/2): ' -NoNewline
-$pSecim = Read-Choice @('1', '2')
-
+# --- ADIM 3: Otomatik En Iyi Profil Secimi (kullaniciya birakilmaz) ---
+Write-Step '3/5' $(if ($Lang -eq 'EN') { 'Automatic Best Profile Selection' } else { 'Otomatik Profil Secimi' })
+Write-Host '   Roblox, Discord ve Steam dahil tum siteleri acan profil otomatik bulunuyor...' -ForegroundColor Cyan
 $secilenProfil = $null
-if ($pSecim -eq '1') {
-    Write-Host '   Roblox, Discord ve Steam dahil tum siteler test ediliyor...' -ForegroundColor Cyan
-    $res = Invoke-KacakSmartPicker -TargetKeys @('roblox', 'discord', 'steam') -OnProgress {
-        param($m)
-        Write-Host ('   -> ' + $m) -ForegroundColor DarkGray
-    }
-    if ($res.Winner) {
-        $cfg = Load-KacakConfig
-        $cfg['targets'] = @('roblox', 'discord', 'steam')
-        Save-KacakConfig $cfg | Out-Null
-        $secilenProfil = [pscustomobject]@{ Dosya = $res.Winner.Key; Ad = $res.Winner.Name }
-        Write-Host ('   [ OK ] En iyi profil: ' + $res.Winner.Name + ' (' + $res.Winner.Ok + '/' + $res.Winner.Total + ' site, ' + $res.Winner.AvgMs + ' ms)') -ForegroundColor Green
-    } else {
-        Write-Host '   [ !! ] Akilli Secici bir profil secemedi. Elle secebilirsiniz.' -ForegroundColor Yellow
-    }
+$res = Invoke-KacakSmartPicker -TargetKeys @('roblox', 'discord', 'steam') -OnProgress {
+    param($m)
+    Write-Host ('   -> ' + $m) -ForegroundColor DarkGray
 }
-
-if (-not $secilenProfil) {
-    Write-Host ''
-    Write-Host '   Kullanmak istediginiz DNS profilini secin:' -ForegroundColor Cyan
-    Write-Host '   [1] Google DNS     (8.8.8.8)'
-    Write-Host '   [2] Cloudflare DNS (1.1.1.1)'
-    Write-Host '   [3] AdGuard DNS    (94.140.14.14)'
-    Write-Host '   [4] Quad9 DNS      (9.9.9.9)'
-    Write-Host '   Seciminiz (1-4): ' -NoNewline
-    $elle = Read-Choice @('1', '2', '3', '4')
-    switch ($elle) {
-        '1' { Save-Profil 'google' 'Google DNS' }
-        '2' { Save-Profil 'cloudflare' 'Cloudflare DNS' }
-        '3' { Save-Profil 'adguard' 'AdGuard DNS' }
-        '4' { Save-Profil 'quad9' 'Quad9 DNS' }
+if ($res.Winner) {
+    $cfg = Load-KacakConfig
+    $cfg['targets'] = @('roblox', 'discord', 'steam')
+    Save-KacakConfig $cfg | Out-Null
+    $secilenProfil = [pscustomobject]@{ Dosya = $res.Winner.Key; Ad = $res.Winner.Name }
+    if ($res.Winner.Ok -eq $res.Winner.Total) {
+        Write-Host ('   [ OK ] Tum siteleri acan profil secildi: ' + $res.Winner.Name + ' (' + $res.Winner.Ok + '/' + $res.Winner.Total + ' site, ' + $res.Winner.AvgMs + ' ms)') -ForegroundColor Green
+    } else {
+        Write-Host ('   [ !! ] En cok siteyi acan profil secildi: ' + $res.Winner.Name + ' (' + $res.Winner.Ok + '/' + $res.Winner.Total + ' site, ' + $res.Winner.AvgMs + ' ms)') -ForegroundColor Yellow
     }
-    $secilenProfil = Read-SavedProfil
-    if ($secilenProfil) {
-        Write-Host ('   [ OK ] Kaydedildi: ' + $secilenProfil.Ad) -ForegroundColor Green
-    }
+} else {
+    Write-Host '   [HATA] Hicbir profil sitelere erisemedi. Antivirus veya internet baglantinizi kontrol edin.' -ForegroundColor Red
 }
 
 # --- ADIM 4: Calisma Sekli ---
