@@ -396,7 +396,7 @@ $svc = @(Get-Service | Where-Object { ($_.Name -like '*goodbye*' -or $_.DisplayN
 if ($svc.Count -gt 0) {
     Write-Host ''
     Write-Host '[HATA] GoodbyeDPI servisi kurulu ve calisiyor, test onunla cakisir.' -ForegroundColor Red
-    Write-Host '       Once service_remove.cmd ile servisi kaldirin, sonra tekrar deneyin.'
+    Write-Host '       Once Kaldir.bat ile servisi kaldirin, sonra tekrar deneyin.'
     exit 1
 }
 

@@ -301,18 +301,16 @@ if ($modSecim -eq '1') {
         & powershell -NoProfile -ExecutionPolicy Bypass -File $baslat
     }
 } elseif ($modSecim -eq '3') {
-    $svcFile = 'service_install_roblox_dnsredir_turkey.cmd'
-    if ($secilenProfil) {
-        switch ($secilenProfil.Dosya) {
-            'roblox_dnsredir_alternative.cmd'  { $svcFile = 'service_install_roblox_dnsredir_turkey_alternative.cmd' }
-            'roblox_dnsredir_alternative2.cmd' { $svcFile = 'service_install_roblox_dnsredir_turkey_alternative2.cmd' }
-            'roblox_dnsredir.cmd'              { $svcFile = 'service_install_roblox_dnsredir_turkey.cmd' }
+    $corePath = Join-Path $Base 'kacakdpi_core.ps1'
+    if (Test-Path -LiteralPath $corePath) {
+        . $corePath
+        $pf = if ($secilenProfil) { $secilenProfil.Dosya } else { 'roblox_dnsredir_alternative2.cmd' }
+        Write-Host ('   KacakDPI Windows servisi kuruluyor (' + $pf + ')...') -ForegroundColor Cyan
+        if (Install-KacakService -ProfileFile $pf) {
+            Write-Host '   [ OK ] KacakDPI servisi kuruldu ve baslatildi.' -ForegroundColor Green
+        } else {
+            Write-Host '   [HATA] Servis kurulamadi.' -ForegroundColor Red
         }
-    }
-    $svcPath = Join-Path $Base $svcFile
-    if (Test-Path -LiteralPath $svcPath) {
-        Write-Host ('   Servis kurulumu baslatiliyor: ' + $svcFile) -ForegroundColor Cyan
-        Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c "' + $svcPath + '"') -Wait
     }
 }
 

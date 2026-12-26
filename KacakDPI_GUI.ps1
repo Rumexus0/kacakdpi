@@ -1,5 +1,5 @@
 ﻿# KacakDPI v2.0 - Modern Kontrol Paneli & Sistem Tepsisi (Tray)
-# Klasik siyah CMD penceresi yerine modern koyu temali arayuz ve gizli arka plan modu.
+# Klasik siyah CMD penceresi yerine modern koyu temali arayuz, etki edilen web siteleri paneli ve gizli arka plan modu.
 
 param(
     [switch]$StartMinimized
@@ -26,7 +26,7 @@ if (-not $isAdmin) {
     exit 0
 }
 
-# Tekil calisma kilidi (aynı anda iki KacakDPI penceresi acilmasin)
+# Tekil calisma kilidi
 $createdNew = $false
 $mutex = New-Object System.Threading.Mutex($true, 'Global\KacakDPI_GUI_SingleInstance', [ref]$createdNew)
 if (-not $createdNew) {
@@ -34,7 +34,7 @@ if (-not $createdNew) {
     exit 0
 }
 
-$cfg = Load-KacakConfig
+$script:cfg = Load-KacakConfig
 $iconPath = Ensure-KacakIcon
 $appIcon = if ($iconPath -and (Test-Path -LiteralPath $iconPath)) { New-Object System.Drawing.Icon $iconPath } else { [System.Drawing.SystemIcons]::Shield }
 
@@ -46,14 +46,12 @@ $cBorder   = [System.Drawing.Color]::FromArgb(51, 65, 85)
 $cText     = [System.Drawing.Color]::FromArgb(241, 245, 249)
 $cMuted    = [System.Drawing.Color]::FromArgb(148, 163, 184)
 $cAccent   = [System.Drawing.Color]::FromArgb(16, 185, 129)
-$cAccentDk = [System.Drawing.Color]::FromArgb(5, 150, 105)
 $cDanger   = [System.Drawing.Color]::FromArgb(239, 68, 68)
 $cWarn     = [System.Drawing.Color]::FromArgb(245, 158, 11)
 
 $fontTitle = New-Object System.Drawing.Font 'Segoe UI', 16, ([System.Drawing.FontStyle]::Bold)
 $fontSub   = New-Object System.Drawing.Font 'Segoe UI', 9.5
 $fontSec   = New-Object System.Drawing.Font 'Segoe UI', 8.5, ([System.Drawing.FontStyle]::Bold)
-$fontBtn   = New-Object System.Drawing.Font 'Segoe UI', 10, ([System.Drawing.FontStyle]::Bold)
 $fontSm    = New-Object System.Drawing.Font 'Segoe UI', 9
 
 $script:AllowExit = $false
@@ -61,14 +59,14 @@ $script:AutoMode = $false
 $script:EngineStartedByAuto = $false
 $script:StartTime = $null
 $script:LastNetSig = Get-KacakNetworkSignature
-if (-not $cfg['lastNetworkSig']) { $cfg['lastNetworkSig'] = $script:LastNetSig; Save-KacakConfig $cfg | Out-Null }
+if (-not $script:cfg['lastNetworkSig']) { $script:cfg['lastNetworkSig'] = $script:LastNetSig; Save-KacakConfig $script:cfg | Out-Null }
 
 # ------------------------------------------------------------------ ANA FORM
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'KacakDPI v' + $script:KacakVersion
 $form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::None
-$form.Size = New-Object System.Drawing.Size(470, 560)
+$form.Size = New-Object System.Drawing.Size(490, 710)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
@@ -82,12 +80,12 @@ $lblTitle = New-Object System.Windows.Forms.Label
 $lblTitle.Text = 'KacakDPI'
 $lblTitle.Font = $fontTitle
 $lblTitle.ForeColor = $cText
-$lblTitle.Location = New-Object System.Drawing.Point(20, 16)
+$lblTitle.Location = New-Object System.Drawing.Point(20, 14)
 $lblTitle.AutoSize = $true
 $form.Controls.Add($lblTitle)
 
 $lblVer = New-Object System.Windows.Forms.Label
-$lblVer.Text = 'v' + $script:KacakVersion + '  |  Gizli Arka Plan Modu'
+$lblVer.Text = 'v' + $script:KacakVersion + '  |  Gizli Arka Plan & Yönetim Paneli'
 $lblVer.Font = $fontSm
 $lblVer.ForeColor = $cMuted
 $lblVer.Location = New-Object System.Drawing.Point(22, 44)
@@ -100,15 +98,15 @@ $lblStatusPill.Font = New-Object System.Drawing.Font 'Segoe UI', 9, ([System.Dra
 $lblStatusPill.TextAlign = 'MiddleCenter'
 $lblStatusPill.BackColor = [System.Drawing.Color]::FromArgb(69, 26, 26)
 $lblStatusPill.ForeColor = $cDanger
-$lblStatusPill.Size = New-Object System.Drawing.Size(110, 30)
-$lblStatusPill.Location = New-Object System.Drawing.Point(325, 22)
+$lblStatusPill.Size = New-Object System.Drawing.Size(112, 30)
+$lblStatusPill.Location = New-Object System.Drawing.Point(344, 20)
 $form.Controls.Add($lblStatusPill)
 
 # Kart 1: Ana Kontrol & Aktif Profil
 $pnlMain = New-Object System.Windows.Forms.Panel
 $pnlMain.BackColor = $cCard
 $pnlMain.Location = New-Object System.Drawing.Point(20, 74)
-$pnlMain.Size = New-Object System.Drawing.Size(415, 132)
+$pnlMain.Size = New-Object System.Drawing.Size(436, 134)
 $form.Controls.Add($pnlMain)
 
 $lblProfileTitle = New-Object System.Windows.Forms.Label
@@ -126,7 +124,7 @@ $cmbProfile.ForeColor = $cText
 $cmbProfile.FlatStyle = 'Flat'
 $cmbProfile.Font = $fontSub
 $cmbProfile.Location = New-Object System.Drawing.Point(16, 32)
-$cmbProfile.Size = New-Object System.Drawing.Size(215, 28)
+$cmbProfile.Size = New-Object System.Drawing.Size(230, 28)
 $profileFiles = @()
 foreach ($key in $script:KacakProfiles.Keys) {
     $isBase = -not ($key -like 'roblox_mod_*.cmd')
@@ -136,24 +134,32 @@ foreach ($key in $script:KacakProfiles.Keys) {
         $profileFiles += $key
     }
 }
-$selIdx = [array]::IndexOf($profileFiles, $cfg['profile'])
+$selIdx = [array]::IndexOf($profileFiles, $script:cfg['profile'])
 if ($selIdx -ge 0) { $cmbProfile.SelectedIndex = $selIdx } elseif ($cmbProfile.Items.Count -gt 0) { $cmbProfile.SelectedIndex = 0 }
 $pnlMain.Controls.Add($cmbProfile)
 
+$lblDnsInfo = New-Object System.Windows.Forms.Label
+$lblDnsInfo.Text = 'DNS: -  |  Servis: Yok'
+$lblDnsInfo.Font = $fontSm
+$lblDnsInfo.ForeColor = $cMuted
+$lblDnsInfo.Location = New-Object System.Drawing.Point(16, 66)
+$lblDnsInfo.Size = New-Object System.Drawing.Size(230, 20)
+$pnlMain.Controls.Add($lblDnsInfo)
+
 $lblLatency = New-Object System.Windows.Forms.Label
-$lblLatency.Text = if ($cfg['lastLatencyMs'] -gt 0) { 'Son gecikme: ' + $cfg['lastLatencyMs'] + ' ms' } else { 'Gecikme: ölçülmedi' }
+$lblLatency.Text = if ($script:cfg['lastLatencyMs'] -gt 0) { 'Son gecikme: ' + $script:cfg['lastLatencyMs'] + ' ms' } else { 'Gecikme: ölçülmedi' }
 $lblLatency.Font = $fontSm
 $lblLatency.ForeColor = $cMuted
-$lblLatency.Location = New-Object System.Drawing.Point(16, 68)
-$lblLatency.AutoSize = $true
+$lblLatency.Location = New-Object System.Drawing.Point(16, 86)
+$lblLatency.Size = New-Object System.Drawing.Size(230, 20)
 $pnlMain.Controls.Add($lblLatency)
 
 $lblUptime = New-Object System.Windows.Forms.Label
 $lblUptime.Text = 'Süre: 00:00'
 $lblUptime.Font = $fontSm
 $lblUptime.ForeColor = $cMuted
-$lblUptime.Location = New-Object System.Drawing.Point(16, 90)
-$lblUptime.AutoSize = $true
+$lblUptime.Location = New-Object System.Drawing.Point(16, 106)
+$lblUptime.Size = New-Object System.Drawing.Size(230, 20)
 $pnlMain.Controls.Add($lblUptime)
 
 $btnToggle = New-Object System.Windows.Forms.Button
@@ -163,8 +169,8 @@ $btnToggle.FlatStyle = 'Flat'
 $btnToggle.FlatAppearance.BorderSize = 0
 $btnToggle.BackColor = $cAccent
 $btnToggle.ForeColor = [System.Drawing.Color]::White
-$btnToggle.Size = New-Object System.Drawing.Size(150, 56)
-$btnToggle.Location = New-Object System.Drawing.Point(248, 28)
+$btnToggle.Size = New-Object System.Drawing.Size(158, 56)
+$btnToggle.Location = New-Object System.Drawing.Point(262, 26)
 $btnToggle.Cursor = 'Hand'
 $pnlMain.Controls.Add($btnToggle)
 
@@ -175,8 +181,8 @@ $btnAuto.FlatStyle = 'Flat'
 $btnAuto.FlatAppearance.BorderColor = $cBorder
 $btnAuto.BackColor = $cCardAlt
 $btnAuto.ForeColor = $cText
-$btnAuto.Size = New-Object System.Drawing.Size(150, 30)
-$btnAuto.Location = New-Object System.Drawing.Point(248, 91)
+$btnAuto.Size = New-Object System.Drawing.Size(158, 30)
+$btnAuto.Location = New-Object System.Drawing.Point(262, 90)
 $btnAuto.Cursor = 'Hand'
 $pnlMain.Controls.Add($btnAuto)
 
@@ -184,7 +190,7 @@ $pnlMain.Controls.Add($btnAuto)
 $pnlTargets = New-Object System.Windows.Forms.Panel
 $pnlTargets.BackColor = $cCard
 $pnlTargets.Location = New-Object System.Drawing.Point(20, 220)
-$pnlTargets.Size = New-Object System.Drawing.Size(415, 68)
+$pnlTargets.Size = New-Object System.Drawing.Size(436, 66)
 $form.Controls.Add($pnlTargets)
 
 $lblTargets = New-Object System.Windows.Forms.Label
@@ -198,32 +204,80 @@ $pnlTargets.Controls.Add($lblTargets)
 $chkRoblox = New-Object System.Windows.Forms.CheckBox
 $chkRoblox.Text = 'Roblox'
 $chkRoblox.ForeColor = $cText
-$chkRoblox.Location = New-Object System.Drawing.Point(18, 34)
+$chkRoblox.Location = New-Object System.Drawing.Point(18, 32)
 $chkRoblox.AutoSize = $true
-$chkRoblox.Checked = ($cfg['targets'] -contains 'roblox')
+$chkRoblox.Checked = ($script:cfg['targets'] -contains 'roblox')
 $pnlTargets.Controls.Add($chkRoblox)
 
 $chkDiscord = New-Object System.Windows.Forms.CheckBox
 $chkDiscord.Text = 'Discord'
 $chkDiscord.ForeColor = $cText
-$chkDiscord.Location = New-Object System.Drawing.Point(145, 34)
+$chkDiscord.Location = New-Object System.Drawing.Point(155, 32)
 $chkDiscord.AutoSize = $true
-$chkDiscord.Checked = ($cfg['targets'] -contains 'discord')
+$chkDiscord.Checked = ($script:cfg['targets'] -contains 'discord')
 $pnlTargets.Controls.Add($chkDiscord)
 
 $chkSteam = New-Object System.Windows.Forms.CheckBox
 $chkSteam.Text = 'Steam'
 $chkSteam.ForeColor = $cText
-$chkSteam.Location = New-Object System.Drawing.Point(275, 34)
+$chkSteam.Location = New-Object System.Drawing.Point(295, 32)
 $chkSteam.AutoSize = $true
-$chkSteam.Checked = ($cfg['targets'] -contains 'steam')
+$chkSteam.Checked = ($script:cfg['targets'] -contains 'steam')
 $pnlTargets.Controls.Add($chkSteam)
 
-# Kart 3: Hızlı Araçlar
+# Kart 3: Etki Edilen Web Siteleri (CANLI LISTE)
+$pnlSites = New-Object System.Windows.Forms.Panel
+$pnlSites.BackColor = $cCard
+$pnlSites.Location = New-Object System.Drawing.Point(20, 298)
+$pnlSites.Size = New-Object System.Drawing.Size(436, 152)
+$form.Controls.Add($pnlSites)
+
+$lblSites = New-Object System.Windows.Forms.Label
+$lblSites.Text = 'ETKİ EDİLEN WEB SİTELERİ'
+$lblSites.Font = $fontSec
+$lblSites.ForeColor = $cMuted
+$lblSites.Location = New-Object System.Drawing.Point(16, 10)
+$lblSites.AutoSize = $true
+$pnlSites.Controls.Add($lblSites)
+
+function New-ToolButton([string]$text, [int]$x, [int]$y, [int]$w = 196, [int]$h = 30) {
+    $b = New-Object System.Windows.Forms.Button
+    $b.Text = $text
+    $b.Font = $fontSm
+    $b.FlatStyle = 'Flat'
+    $b.FlatAppearance.BorderColor = $cBorder
+    $b.BackColor = $cCardAlt
+    $b.ForeColor = $cText
+    $b.Size = New-Object System.Drawing.Size($w, $h)
+    $b.Location = New-Object System.Drawing.Point($x, $y)
+    $b.Cursor = 'Hand'
+    return $b
+}
+
+$btnTestSites = New-ToolButton 'Tümünü Test Et' 304 6 116 24
+$pnlSites.Controls.Add($btnTestSites)
+
+$lvSites = New-Object System.Windows.Forms.ListView
+$lvSites.View = 'Details'
+$lvSites.FullRowSelect = $true
+$lvSites.GridLines = $false
+$lvSites.HeaderStyle = 'Nonclickable'
+$lvSites.BackColor = $cCardAlt
+$lvSites.ForeColor = $cText
+$lvSites.BorderStyle = 'FixedSingle'
+$lvSites.Font = $fontSm
+$lvSites.Location = New-Object System.Drawing.Point(16, 34)
+$lvSites.Size = New-Object System.Drawing.Size(404, 106)
+[void]$lvSites.Columns.Add('Web Sitesi / Alan Adı', 216)
+[void]$lvSites.Columns.Add('Durum', 100)
+[void]$lvSites.Columns.Add('Süre', 68)
+$pnlSites.Controls.Add($lvSites)
+
+# Kart 4: Araçlar
 $pnlTools = New-Object System.Windows.Forms.Panel
 $pnlTools.BackColor = $cCard
-$pnlTools.Location = New-Object System.Drawing.Point(20, 302)
-$pnlTools.Size = New-Object System.Drawing.Size(415, 96)
+$pnlTools.Location = New-Object System.Drawing.Point(20, 462)
+$pnlTools.Size = New-Object System.Drawing.Size(436, 98)
 $form.Controls.Add($pnlTools)
 
 $lblTools = New-Object System.Windows.Forms.Label
@@ -234,55 +288,41 @@ $lblTools.Location = New-Object System.Drawing.Point(16, 10)
 $lblTools.AutoSize = $true
 $pnlTools.Controls.Add($lblTools)
 
-function New-ToolButton([string]$text, [int]$x, [int]$y, [int]$w = 186) {
-    $b = New-Object System.Windows.Forms.Button
-    $b.Text = $text
-    $b.Font = $fontSm
-    $b.FlatStyle = 'Flat'
-    $b.FlatAppearance.BorderColor = $cBorder
-    $b.BackColor = $cCardAlt
-    $b.ForeColor = $cText
-    $b.Size = New-Object System.Drawing.Size($w, 30)
-    $b.Location = New-Object System.Drawing.Point($x, $y)
-    $b.Cursor = 'Hand'
-    return $b
-}
+$btnSmart   = New-ToolButton 'Akıllı Seçici (Test)' 16 30 196
+$btnCache   = New-ToolButton 'Roblox Önbellek Temizle' 224 30 196
+$btnReport  = New-ToolButton 'Sorun Raporu Oluştur' 16 62 196
+$btnService = New-ToolButton 'Servis Kur / Kaldır' 224 62 196
+$pnlTools.Controls.AddRange(@($btnSmart, $btnCache, $btnReport, $btnService))
 
-$btnSmart  = New-ToolButton 'Akıllı Seçici (Test)' 16 30
-$btnCache  = New-ToolButton 'Roblox Önbellek Temizle' 212 30
-$btnReport = New-ToolButton 'Sorun Raporu Oluştur' 16 62
-$btnPing   = New-ToolButton 'Hızlı Bağlantı Testi' 212 62
-$pnlTools.Controls.AddRange(@($btnSmart, $btnCache, $btnReport, $btnPing))
-
-# Kart 4: Tercihler
+# Kart 5: Tercihler
 $pnlPrefs = New-Object System.Windows.Forms.Panel
 $pnlPrefs.BackColor = $cCard
-$pnlPrefs.Location = New-Object System.Drawing.Point(20, 410)
-$pnlPrefs.Size = New-Object System.Drawing.Size(415, 68)
+$pnlPrefs.Location = New-Object System.Drawing.Point(20, 572)
+$pnlPrefs.Size = New-Object System.Drawing.Size(436, 62)
 $form.Controls.Add($pnlPrefs)
 
 $chkNotif = New-Object System.Windows.Forms.CheckBox
 $chkNotif.Text = 'Windows bildirimleri'
 $chkNotif.ForeColor = $cText
-$chkNotif.Location = New-Object System.Drawing.Point(16, 12)
+$chkNotif.Location = New-Object System.Drawing.Point(16, 10)
 $chkNotif.AutoSize = $true
-$chkNotif.Checked = [bool]$cfg['notifications']
+$chkNotif.Checked = [bool]$script:cfg['notifications']
 $pnlPrefs.Controls.Add($chkNotif)
 
 $chkNetWatch = New-Object System.Windows.Forms.CheckBox
 $chkNetWatch.Text = 'Ağ değişince uyar'
 $chkNetWatch.ForeColor = $cText
-$chkNetWatch.Location = New-Object System.Drawing.Point(210, 12)
+$chkNetWatch.Location = New-Object System.Drawing.Point(224, 10)
 $chkNetWatch.AutoSize = $true
-$chkNetWatch.Checked = [bool]$cfg['autoRefreshOnNetworkChange']
+$chkNetWatch.Checked = [bool]$script:cfg['autoRefreshOnNetworkChange']
 $pnlPrefs.Controls.Add($chkNetWatch)
 
 $chkTray = New-Object System.Windows.Forms.CheckBox
 $chkTray.Text = 'Kapatınca sistem tepsisine küçült'
 $chkTray.ForeColor = $cText
-$chkTray.Location = New-Object System.Drawing.Point(16, 38)
+$chkTray.Location = New-Object System.Drawing.Point(16, 34)
 $chkTray.AutoSize = $true
-$chkTray.Checked = [bool]$cfg['minimizeToTray']
+$chkTray.Checked = [bool]$script:cfg['minimizeToTray']
 $pnlPrefs.Controls.Add($chkTray)
 
 # Alt Bar
@@ -290,12 +330,12 @@ $lblFoot = New-Object System.Windows.Forms.Label
 $lblFoot.Text = 'Ağ: ' + $script:LastNetSig
 $lblFoot.Font = $fontSm
 $lblFoot.ForeColor = $cMuted
-$lblFoot.Location = New-Object System.Drawing.Point(20, 492)
-$lblFoot.Size = New-Object System.Drawing.Size(232, 22)
+$lblFoot.Location = New-Object System.Drawing.Point(20, 646)
+$lblFoot.Size = New-Object System.Drawing.Size(250, 22)
 $form.Controls.Add($lblFoot)
 
-$btnUpdate = New-ToolButton 'Güncelle' 258 486 92
-$btnUninstall = New-ToolButton 'Kaldır' 356 486 79
+$btnUpdate = New-ToolButton 'Güncelle' 276 640 92 28
+$btnUninstall = New-ToolButton 'Kaldır' 374 640 82 28
 $btnUninstall.ForeColor = $cDanger
 $form.Controls.AddRange(@($btnUpdate, $btnUninstall))
 
@@ -328,26 +368,46 @@ function Notify-User([string]$title, [string]$msg, [string]$iconType = 'Info') {
     } catch {}
 }
 
+function Refresh-SitesList {
+    $lvSites.BeginUpdate()
+    $lvSites.Items.Clear()
+    $hosts = Get-KacakTargetHosts -TargetKeys $script:cfg['targets']
+    foreach ($h in $hosts) {
+        $item = New-Object System.Windows.Forms.ListViewItem $h
+        [void]$item.SubItems.Add('Bekliyor')
+        [void]$item.SubItems.Add('-')
+        $item.ForeColor = $cMuted
+        [void]$lvSites.Items.Add($item)
+    }
+    $lvSites.EndUpdate()
+}
+
 function Save-CurrentPrefs {
     $targets = @()
     if ($chkRoblox.Checked) { $targets += 'roblox' }
     if ($chkDiscord.Checked) { $targets += 'discord' }
     if ($chkSteam.Checked) { $targets += 'steam' }
     if ($targets.Count -eq 0) { $targets = @('roblox'); $chkRoblox.Checked = $true }
-    $cfg['targets'] = $targets
-    $cfg['notifications'] = $chkNotif.Checked
-    $cfg['autoRefreshOnNetworkChange'] = $chkNetWatch.Checked
-    $cfg['minimizeToTray'] = $chkTray.Checked
+    $script:cfg['targets'] = $targets
+    $script:cfg['notifications'] = $chkNotif.Checked
+    $script:cfg['autoRefreshOnNetworkChange'] = $chkNetWatch.Checked
+    $script:cfg['minimizeToTray'] = $chkTray.Checked
     if ($cmbProfile.SelectedIndex -ge 0) {
         $pf = $profileFiles[$cmbProfile.SelectedIndex]
-        $cfg['profile'] = $pf
-        $cfg['profileName'] = $script:KacakProfiles[$pf].Name
+        $script:cfg['profile'] = $pf
+        $script:cfg['profileName'] = $script:KacakProfiles[$pf].Name
     }
-    Save-KacakConfig $cfg | Out-Null
+    Save-KacakConfig $script:cfg | Out-Null
 }
 
 function Update-UIState {
     $running = Test-KacakEngineRunning
+    $pf = $script:cfg['profile']
+    $dns = if ($script:KacakProfiles.Contains($pf)) { $script:KacakProfiles[$pf].ShortDns } else { '-' }
+    $svcs = @(Get-KacakServices)
+    $svcTxt = if ($svcs.Count -gt 0) { [string]$svcs[0].Status } else { 'Yok' }
+    $lblDnsInfo.Text = 'DNS: ' + $dns + '  |  Servis: ' + $svcTxt
+
     if ($running) {
         $lblStatusPill.Text = 'AKTİF'
         $lblStatusPill.BackColor = [System.Drawing.Color]::FromArgb(6, 78, 59)
@@ -355,7 +415,7 @@ function Update-UIState {
         $btnToggle.Text = 'DURDUR'
         $btnToggle.BackColor = $cDanger
         $miToggle.Text = 'Durdur'
-        $tray.Text = 'KacakDPI - Aktif (' + $cfg['profileName'] + ')'
+        $tray.Text = 'KacakDPI - Aktif (' + $script:cfg['profileName'] + ')'
         if (-not $script:StartTime) { $script:StartTime = Get-Date }
     } else {
         $lblStatusPill.Text = 'KAPALI'
@@ -380,6 +440,54 @@ function Update-UIState {
     }
 }
 
+function Test-AllListedSites {
+    $btnTestSites.Enabled = $false
+    $btnTestSites.Text = 'Test ediliyor...'
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+    $okCount = 0; $totalMs = 0
+    foreach ($item in $lvSites.Items) {
+        $h = $item.Text
+        $item.SubItems[1].Text = 'Test...'
+        $item.ForeColor = $cWarn
+        [System.Windows.Forms.Application]::DoEvents()
+        $ok = $false; $ms = 0
+        try {
+            $r = [System.Net.HttpWebRequest]::Create('https://' + $h + '/')
+            $r.Method = 'HEAD'
+            $r.AllowAutoRedirect = $false
+            $r.Proxy = $null
+            $r.Timeout = 3500
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            try { $resp = $r.GetResponse(); $resp.Close(); $ok = $true; $ms = [int]$sw.ElapsedMilliseconds } catch {
+                $ex = $_.Exception
+                if ($ex.InnerException) { $ex = $ex.InnerException }
+                if ($ex.Response) { $ex.Response.Close(); $ok = $true; $ms = [int]$sw.ElapsedMilliseconds }
+            }
+        } catch {}
+        if ($ok) {
+            $item.SubItems[1].Text = 'Erişilebilir'
+            $item.SubItems[2].Text = "$ms ms"
+            $item.ForeColor = $cAccent
+            $okCount++
+            $totalMs += $ms
+        } else {
+            $item.SubItems[1].Text = 'Engelli'
+            $item.SubItems[2].Text = '-'
+            $item.ForeColor = $cDanger
+        }
+    }
+    if ($okCount -gt 0) {
+        $avg = [int]($totalMs / $okCount)
+        $script:cfg['lastLatencyMs'] = $avg
+        Save-KacakConfig $script:cfg | Out-Null
+        $lblLatency.Text = "Erişim: $okCount/$($lvSites.Items.Count)  |  Ort: $avg ms"
+    } else {
+        $lblLatency.Text = "Erişim yok (0/$($lvSites.Items.Count))"
+    }
+    $btnTestSites.Text = 'Tümünü Test Et'
+    $btnTestSites.Enabled = $true
+}
+
 function Toggle-Engine {
     Save-CurrentPrefs
     if (Test-KacakEngineRunning) {
@@ -387,9 +495,9 @@ function Toggle-Engine {
         $script:EngineStartedByAuto = $false
         Notify-User 'KacakDPI' 'Arka plan motoru durduruldu.' 'Info'
     } else {
-        $pf = $cfg['profile']
+        $pf = $script:cfg['profile']
         if (Start-KacakEngine -ProfileFile $pf) {
-            Notify-User 'KacakDPI Aktif' ('Profil: ' + $cfg['profileName'] + ' (gizli modda çalışıyor)') 'Info'
+            Notify-User 'KacakDPI Aktif' ('Profil: ' + $script:cfg['profileName'] + ' (gizli modda çalışıyor)') 'Info'
         } else {
             Notify-User 'KacakDPI Hatası' 'Başlatılamadı. Antivirüs engelliyor olabilir.' 'Error'
             [System.Windows.Forms.MessageBox]::Show('KacakDPI başlatılamadı. Antivirüs veya WinDivert engeli olabilir. Sorun Raporu oluşturabilirsiniz.', 'KacakDPI', 'OK', 'Warning') | Out-Null
@@ -419,20 +527,22 @@ $cmbProfile.Add_SelectedIndexChanged({
     if ($cmbProfile.SelectedIndex -ge 0) {
         Save-CurrentPrefs
         if (Test-KacakEngineRunning) {
-            if (Start-KacakEngine -ProfileFile $cfg['profile']) {
-                Notify-User 'KacakDPI' ('Profil değiştirildi: ' + $cfg['profileName']) 'Info'
+            if (Start-KacakEngine -ProfileFile $script:cfg['profile']) {
+                Notify-User 'KacakDPI' ('Profil değiştirildi: ' + $script:cfg['profileName']) 'Info'
             }
         }
         Update-UIState
     }
 })
 
-$chkRoblox.Add_CheckedChanged({ Save-CurrentPrefs })
-$chkDiscord.Add_CheckedChanged({ Save-CurrentPrefs })
-$chkSteam.Add_CheckedChanged({ Save-CurrentPrefs })
+$chkRoblox.Add_CheckedChanged({ Save-CurrentPrefs; Refresh-SitesList })
+$chkDiscord.Add_CheckedChanged({ Save-CurrentPrefs; Refresh-SitesList })
+$chkSteam.Add_CheckedChanged({ Save-CurrentPrefs; Refresh-SitesList })
 $chkNotif.Add_CheckedChanged({ Save-CurrentPrefs })
 $chkNetWatch.Add_CheckedChanged({ Save-CurrentPrefs })
 $chkTray.Add_CheckedChanged({ Save-CurrentPrefs })
+
+$btnTestSites.Add_Click({ Test-AllListedSites })
 
 $btnSmart.Add_Click({
     $scriptPath = Join-Path $Base 'akilli_secici.ps1'
@@ -441,7 +551,6 @@ $btnSmart.Add_Click({
         try {
             $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "' + $scriptPath + '"') -PassThru
             $proc.WaitForExit()
-            # akilli_secici.ps1 ayar.ini dosyasini gunceller; config.json ile esitle
             $iniPath = Join-Path $Base 'ayar.ini'
             if (Test-Path -LiteralPath $iniPath) {
                 foreach ($line in (Get-Content -LiteralPath $iniPath)) {
@@ -483,18 +592,25 @@ $btnReport.Add_Click({
 })
 $miReport.Add_Click({ $btnReport.PerformClick() })
 
-$btnPing.Add_Click({
-    $lblLatency.Text = 'Ölçülüyor...'
-    $form.Refresh()
-    $hosts = Get-KacakTargetHosts -TargetKeys $cfg['targets']
-    $res = Test-KacakQuickAccess -Hosts $hosts
-    if ($res.Ok -gt 0) {
-        $lblLatency.Text = 'Erişim: ' + $res.Ok + '/' + $res.Total + '  |  Ort: ' + $res.AvgMs + ' ms'
-        $cfg['lastLatencyMs'] = $res.AvgMs
-        Save-KacakConfig $cfg | Out-Null
+$btnService.Add_Click({
+    $svcs = @(Get-KacakServices)
+    if ($svcs.Count -gt 0) {
+        $ans = [System.Windows.Forms.MessageBox]::Show('KacakDPI Windows servisi kurulu. Kaldırılsın mı?', 'KacakDPI Servis', 'YesNo', 'Question')
+        if ($ans -eq 'Yes') {
+            Remove-KacakServices
+            Notify-User 'KacakDPI' 'Windows servisi kaldırıldı.' 'Info'
+        }
     } else {
-        $lblLatency.Text = 'Erişim yok (0/' + $res.Total + ')'
+        $ans = [System.Windows.Forms.MessageBox]::Show(('Seçili profil (' + $script:cfg['profileName'] + ') Windows açılışında otomatik çalışsın mı?'), 'KacakDPI Servis', 'YesNo', 'Question')
+        if ($ans -eq 'Yes') {
+            if (Install-KacakService -ProfileFile $script:cfg['profile']) {
+                Notify-User 'KacakDPI' 'Windows servisi kuruldu ve başlatıldı.' 'Info'
+            } else {
+                [System.Windows.Forms.MessageBox]::Show('Servis kurulamadı.', 'KacakDPI', 'OK', 'Warning') | Out-Null
+            }
+        }
     }
+    Update-UIState
 })
 
 $btnUpdate.Add_Click({
@@ -552,11 +668,11 @@ $timer.Add_Tick({
     }
 
     if ($script:AutoMode) {
-        $appOpen = Test-KacakTargetAppRunning -TargetKeys $cfg['targets']
+        $appOpen = Test-KacakTargetAppRunning -TargetKeys $script:cfg['targets']
         if ($appOpen -and -not $running) {
-            if (Start-KacakEngine -ProfileFile $cfg['profile']) {
+            if (Start-KacakEngine -ProfileFile $script:cfg['profile']) {
                 $script:EngineStartedByAuto = $true
-                Notify-User 'KacakDPI Otomatik' ('Uygulama algılandı, aktif: ' + $cfg['profileName']) 'Info'
+                Notify-User 'KacakDPI Otomatik' ('Uygulama algılandı, aktif: ' + $script:cfg['profileName']) 'Info'
             }
         } elseif (-not $appOpen -and $running -and $script:EngineStartedByAuto) {
             Stop-KacakEngine
@@ -565,7 +681,6 @@ $timer.Add_Tick({
         }
     }
 
-    # Her 10 saniyede bir ag degisikligi kontrolu
     $script:NetCheckTick++
     if ($script:NetCheckTick -ge 5) {
         $script:NetCheckTick = 0
@@ -573,8 +688,8 @@ $timer.Add_Tick({
         if ($sig -ne $script:LastNetSig) {
             $script:LastNetSig = $sig
             $lblFoot.Text = 'Ağ: ' + $sig
-            $cfg['lastNetworkSig'] = $sig
-            Save-KacakConfig $cfg | Out-Null
+            $script:cfg['lastNetworkSig'] = $sig
+            Save-KacakConfig $script:cfg | Out-Null
             if ($chkNetWatch.Checked) {
                 Notify-User 'KacakDPI - Ağ Değişti' 'Yeni ağ algılandı. Gerekirse Akıllı Seçici ile profili yenileyin.' 'Warning'
             }
@@ -585,6 +700,7 @@ $timer.Add_Tick({
 })
 $timer.Start()
 
+Refresh-SitesList
 Update-UIState
 Write-KacakLog 'KacakDPI GUI baslatildi.' 'INFO'
 
