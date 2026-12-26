@@ -1,4 +1,4 @@
-﻿# KacakDPI - Soru-Cevap Kurulum Sihirbazi (v1.3)
+# KacakDPI - Soru-Cevap Kurulum Sihirbazi (v1.3)
 # Ilk acilista veya menu uzerinden calisir. Kullaniciya adim adim sorular sorarak
 # en uygun profili bulur, onbellegi temizler ve tercih edilen calisma modunu ayarlar.
 
@@ -198,15 +198,17 @@ $pSecim = Read-Choice @('1', '2')
 
 $secilenProfil = $null
 if ($pSecim -eq '1') {
-    Write-Host '   Profiller test ediliyor, lutfen bekleyin...' -ForegroundColor Cyan
-    $res = Invoke-KacakSmartPicker -TargetKeys $cfg['targets'] -OnProgress {
+    Write-Host '   Roblox, Discord ve Steam dahil tum siteler test ediliyor...' -ForegroundColor Cyan
+    $res = Invoke-KacakSmartPicker -TargetKeys @('roblox', 'discord', 'steam') -OnProgress {
         param($m)
         Write-Host ('   -> ' + $m) -ForegroundColor DarkGray
     }
     if ($res.Winner) {
         $cfg = Load-KacakConfig
+        $cfg['targets'] = @('roblox', 'discord', 'steam')
+        Save-KacakConfig $cfg | Out-Null
         $secilenProfil = [pscustomobject]@{ Dosya = $res.Winner.Key; Ad = $res.Winner.Name }
-        Write-Host ('   [ OK ] En iyi profil: ' + $res.Winner.Name + ' (' + $res.Winner.AvgMs + ' ms)') -ForegroundColor Green
+        Write-Host ('   [ OK ] En iyi profil: ' + $res.Winner.Name + ' (' + $res.Winner.Ok + '/' + $res.Winner.Total + ' site, ' + $res.Winner.AvgMs + ' ms)') -ForegroundColor Green
     } else {
         Write-Host '   [ !! ] Akilli Secici bir profil secemedi. Elle secebilirsiniz.' -ForegroundColor Yellow
     }

@@ -1,4 +1,4 @@
-﻿# KacakDPI Core Engine Module (v2.0)
+# KacakDPI Core Engine Module (v2.0)
 # Ortak ayar (config.json), loglama, ozel ikon, gizli arka plan calistirma,
 # ag degisikligi algilama, bildirimler, coklu uygulama ve servis yonetimi.
 
@@ -222,42 +222,93 @@ function Get-KacakProfileArgs {
         $ProfileFile = $script:KacakLegacyMap[$ProfileFile]
     }
     if (-not $script:KacakProfiles.Contains($ProfileFile)) { return $null }
+    # Eger Akilli Secici dinamik bir mod+DNS kombinasyonu kaydettiyse onu kullan
+    if ($ProfileFile -like 'mod_*' -and (Test-Path -LiteralPath $script:KacakConfigPath)) {
+        try {
+            $raw = Get-Content -LiteralPath $script:KacakConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($raw.profile -eq $ProfileFile -and $raw.customArgs) {
+                return [string]$raw.customArgs
+            }
+        } catch {}
+    }
     return $script:KacakProfiles[$ProfileFile].Args
+}
+
+function Start-KacakEngineRaw {
+    param([string]$ArgsStr, [string]$Label = 'custom')
+    $exe = Get-KacakExePath
+    if (-not (Test-Path -LiteralPath $exe) -or -not $ArgsStr) { return $false }
+    Stop-KacakEngine
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $exe
+        $psi.Arguments = $ArgsStr
+        $psi.WorkingDirectory = (Split-Path -Parent $exe)
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+        [System.Diagnostics.Process]::Start($psi) | Out-Null
+
+        for ($i = 0; $i -lt 20; $i++) {
+            if (Test-KacakEngineRunning) { break }
+            Start-Sleep -Milliseconds 150
+        }
+        Start-Sleep -Milliseconds 1500
+        $ok = Test-KacakEngineRunning
+        if ($ok) { Write-KacakLog ("Motor gizli modda baslatildi: $Label ($ArgsStr)") 'INFO' }
+        else { Write-KacakLog ("Motor baslatilamadi: $Label") 'ERROR' }
+        return $ok
+    } catch {
+        Write-KacakLog ("Motor baslatma hatasi: $($_.Exception.Message)") 'ERROR'
+        return $false
+    }
 }
 
 # ------------------------------------------------------------------ AKILLI SECICI & RAPOR (YERLESIK)
 
 function Invoke-KacakSmartPicker {
     param(
-        [string[]]$TargetKeys = @('roblox'),
+        [string[]]$TargetKeys = @('roblox', 'discord', 'steam'),
         [scriptblock]$OnProgress = $null
     )
     $hosts = Get-KacakTargetHosts -TargetKeys $TargetKeys
     $wasRunning = Test-KacakEngineRunning
     $results = @()
 
+    # 1. Asama: 4 temel DNS profili tum hedef sitelere karsi test edilir
     $baseProfiles = @($script:KacakProfiles.Keys | Where-Object { $script:KacakProfiles[$_].Base })
     foreach ($pk in $baseProfiles) {
         $pName = $script:KacakProfiles[$pk].Name
-        if ($OnProgress) { & $OnProgress ("Test ediliyor: $pName...") }
+        $pArgs = $script:KacakProfiles[$pk].Args
+        if ($OnProgress) { & $OnProgress ("Test ediliyor: $pName ($($hosts.Count) site)...") }
+        if (-not (Start-KacakEngineRaw -ArgsStr $pArgs -Label $pk)) { continue }
         ipconfig /flushdns | Out-Null
-        if (-not (Start-KacakEngine -ProfileFile $pk)) { continue }
         $r = Test-KacakQuickAccess -Hosts $hosts
         Stop-KacakEngine
-        $results += [pscustomobject]@{ Key = $pk; Name = $pName; Ok = $r.Ok; Total = $r.Total; AvgMs = $r.AvgMs }
+        $results += [pscustomobject]@{ Key = $pk; Name = $pName; Args = $pArgs; Ok = $r.Ok; Total = $r.Total; AvgMs = $r.AvgMs }
+        if ($OnProgress) { & $OnProgress ("  $pName -> $($r.Ok)/$($r.Total) site, ort $($r.AvgMs) ms") }
     }
 
-    $bestOk = if ($results.Count -gt 0) { ($results | Measure-Object -Property Ok -Maximum).Maximum } else { 0 }
-    if ($bestOk -lt 3) {
-        $modProfiles = @($script:KacakProfiles.Keys | Where-Object { -not $script:KacakProfiles[$_].Base })
-        foreach ($pk in $modProfiles) {
-            $pName = $script:KacakProfiles[$pk].Name
-            if ($OnProgress) { & $OnProgress ("Ek mod deneniyor: $pName...") }
+    # 2. Asama: Hicbir profil tum siteleri acamadiysa en iyi DNS profilini temel alip ek bypass modlarini dene
+    $bestBase = $results | Sort-Object @{ Expression = 'Ok'; Descending = $true }, @{ Expression = 'AvgMs'; Descending = $false } | Select-Object -First 1
+    $bestOk = if ($bestBase) { $bestBase.Ok } else { 0 }
+    if ($bestBase -and $bestOk -lt $hosts.Count) {
+        $mods = @(
+            @{ Key = 'mod_a'; Label = 'Mod A (wrong-seq)';       Flag = '-6 --set-ttl 5' },
+            @{ Key = 'mod_b'; Label = 'Mod B (wrong-chksum)';    Flag = '-7 --set-ttl 5' },
+            @{ Key = 'mod_c'; Label = 'Mod C (seq+chksum+QUIC)'; Flag = '-9 --set-ttl 5' },
+            @{ Key = 'mod_d'; Label = 'Mod D (parcalama)';       Flag = '-4' }
+        )
+        foreach ($m in $mods) {
+            $modArgs = [regex]::Replace($bestBase.Args, '-5\s+--set-ttl\s+5', $m.Flag)
+            $fullName = "$($m.Label) + $($bestBase.Name)"
+            if ($OnProgress) { & $OnProgress ("Ek mod deneniyor: $fullName...") }
+            if (-not (Start-KacakEngineRaw -ArgsStr $modArgs -Label $m.Key)) { continue }
             ipconfig /flushdns | Out-Null
-            if (-not (Start-KacakEngine -ProfileFile $pk)) { continue }
             $r = Test-KacakQuickAccess -Hosts $hosts
             Stop-KacakEngine
-            $results += [pscustomobject]@{ Key = $pk; Name = $pName; Ok = $r.Ok; Total = $r.Total; AvgMs = $r.AvgMs }
+            $results += [pscustomobject]@{ Key = $m.Key; Name = $fullName; Args = $modArgs; Ok = $r.Ok; Total = $r.Total; AvgMs = $r.AvgMs }
+            if ($OnProgress) { & $OnProgress ("  $fullName -> $($r.Ok)/$($r.Total) site, ort $($r.AvgMs) ms") }
             if ($r.Ok -eq $r.Total) { break }
         }
     }
@@ -268,6 +319,11 @@ function Invoke-KacakSmartPicker {
         $cfg['profile'] = $winner.Key
         $cfg['profileName'] = $winner.Name
         $cfg['lastLatencyMs'] = $winner.AvgMs
+        if ($winner.Key -like 'mod_*') {
+            $cfg['customArgs'] = $winner.Args
+        } else {
+            $cfg.Remove('customArgs') | Out-Null
+        }
         Save-KacakConfig $cfg | Out-Null
         Write-KacakLog ("Akilli Secici secimi: $($winner.Name) ($($winner.Ok)/$($winner.Total), $($winner.AvgMs) ms)") 'INFO'
     } elseif ($wasRunning) {
@@ -323,40 +379,12 @@ function Stop-KacakEngine {
 
 function Start-KacakEngine {
     param([string]$ProfileFile)
-    $exe = Get-KacakExePath
-    if (-not (Test-Path -LiteralPath $exe)) {
-        Write-KacakLog ('goodbyedpi.exe bulunamadi: ' + $exe) 'ERROR'
-        return $false
-    }
     $argsStr = Get-KacakProfileArgs -ProfileFile $ProfileFile
     if (-not $argsStr) {
         Write-KacakLog ('Profil argumanlari okunamadi: ' + $ProfileFile) 'ERROR'
         return $false
     }
-    Stop-KacakEngine
-    try {
-        $psi = New-Object System.Diagnostics.ProcessStartInfo
-        $psi.FileName = $exe
-        $psi.Arguments = $argsStr
-        $psi.WorkingDirectory = (Split-Path -Parent $exe)
-        $psi.UseShellExecute = $false
-        $psi.CreateNoWindow = $true
-        $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
-        [System.Diagnostics.Process]::Start($psi) | Out-Null
-
-        for ($i = 0; $i -lt 16; $i++) {
-            if (Test-KacakEngineRunning) { break }
-            Start-Sleep -Milliseconds 150
-        }
-        Start-Sleep -Milliseconds 800
-        $ok = Test-KacakEngineRunning
-        if ($ok) { Write-KacakLog ('Motor gizli modda baslatildi: ' + $ProfileFile + ' (' + $argsStr + ')') 'INFO' }
-        else { Write-KacakLog ('Motor baslatilamadi: ' + $ProfileFile) 'ERROR' }
-        return $ok
-    } catch {
-        Write-KacakLog ('Motor baslatma hatasi: ' + $_.Exception.Message) 'ERROR'
-        return $false
-    }
+    return (Start-KacakEngineRaw -ArgsStr $argsStr -Label $ProfileFile)
 }
 
 # ------------------------------------------------------------------ AG IMZASI VE HEDEFLER
@@ -405,26 +433,89 @@ function Test-KacakTargetAppRunning {
 
 function Test-KacakQuickAccess {
     param([string[]]$Hosts)
-    if (-not $Hosts -or $Hosts.Count -eq 0) { $Hosts = $script:KacakTargets['roblox'].Hosts }
-    $ok = 0; $totalMs = 0
+    if (-not $Hosts -or $Hosts.Count -eq 0) {
+        $Hosts = Get-KacakTargetHosts -TargetKeys @('roblox', 'discord', 'steam')
+    }
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
-    foreach ($h in ($Hosts | Select-Object -First 3)) {
+    $dnsTimeoutMs = 4000
+    $httpTimeoutMs = 5000
+
+    # Tum siteleri AYNI ANDA DNS + HTTPS olarak test et
+    $jobs = @()
+    foreach ($h in $Hosts) {
+        $da = $null
+        try { $da = [System.Net.Dns]::BeginGetHostAddresses($h, $null, $null) } catch {}
+        $jobs += [pscustomobject]@{
+            Host = $h; DAsync = $da; DDone = $false; DOk = $false; DMs = 0
+            Req = $null; HAsync = $null; HDone = $false; HMs = 0; Ok = $false
+        }
+    }
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $dnsTimeoutMs) {
+        $allDone = $true
+        foreach ($j in $jobs) {
+            if ($j.DAsync -and -not $j.DDone) {
+                if ($j.DAsync.IsCompleted) { $j.DDone = $true; $j.DMs = [int]$sw.ElapsedMilliseconds }
+                else { $allDone = $false }
+            }
+        }
+        if ($allDone) { break }
+        Start-Sleep -Milliseconds 30
+    }
+    foreach ($j in $jobs) {
+        if ($j.DDone) {
+            try { if (([System.Net.Dns]::EndGetHostAddresses($j.DAsync)).Count -gt 0) { $j.DOk = $true } } catch {}
+        }
+    }
+
+    foreach ($j in $jobs) {
+        if (-not $j.DOk) { continue }
         try {
-            $r = [System.Net.HttpWebRequest]::Create('https://' + $h + '/')
+            $r = [System.Net.HttpWebRequest]::Create('https://' + $j.Host + '/')
             $r.Method = 'HEAD'
             $r.AllowAutoRedirect = $false
             $r.Proxy = $null
-            $r.Timeout = 3500
-            $sw = [System.Diagnostics.Stopwatch]::StartNew()
-            try { $resp = $r.GetResponse(); $resp.Close(); $ok++; $totalMs += [int]$sw.ElapsedMilliseconds } catch {
-                $ex = $_.Exception
-                if ($ex.InnerException) { $ex = $ex.InnerException }
-                if ($ex.Response) { $ex.Response.Close(); $ok++; $totalMs += [int]$sw.ElapsedMilliseconds }
-            }
+            $r.UserAgent = 'KacakDPI-Test'
+            $j.Req = $r
+            $j.HAsync = $r.BeginGetResponse($null, $null)
         } catch {}
     }
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $httpTimeoutMs) {
+        $allDone = $true
+        foreach ($j in $jobs) {
+            if ($j.HAsync -and -not $j.HDone) {
+                if ($j.HAsync.IsCompleted) { $j.HDone = $true; $j.HMs = [int]$sw.ElapsedMilliseconds }
+                else { $allDone = $false }
+            }
+        }
+        if ($allDone) { break }
+        Start-Sleep -Milliseconds 30
+    }
+
+    $ok = 0; $totalMs = 0
+    foreach ($j in $jobs) {
+        if ($j.HAsync) {
+            if ($j.HDone) {
+                try {
+                    $resp = $j.Req.EndGetResponse($j.HAsync)
+                    $j.Ok = $true
+                    $resp.Close()
+                } catch {
+                    $ex = $_.Exception
+                    if ($ex.InnerException) { $ex = $ex.InnerException }
+                    if ($ex.Response) { $j.Ok = $true; $ex.Response.Close() }
+                }
+            } else {
+                try { $j.Req.Abort() } catch {}
+            }
+        }
+        if ($j.Ok) { $ok++; $totalMs += ($j.DMs + $j.HMs) }
+    }
     $avg = if ($ok -gt 0) { [int]($totalMs / $ok) } else { 0 }
-    return [pscustomobject]@{ Ok = $ok; Total = ([math]::Min(3, $Hosts.Count)); AvgMs = $avg }
+    return [pscustomobject]@{ Ok = $ok; Total = $jobs.Count; AvgMs = $avg }
 }
 
 # ------------------------------------------------------------------ SERVIS YONETIMI (KacakDPI)
