@@ -12,7 +12,8 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::
 
 $Base = $PSScriptRoot
 if (-not $Base) { $Base = (Get-Location).Path }
-$IniFile = Join-Path $Base 'ayar.ini'
+. (Join-Path $Base 'kacakdpi_core.ps1')
+$cfg = Load-KacakConfig
 
 # ------------------------------------------------------------------ GORUNUM
 
@@ -117,19 +118,16 @@ function Get-AktifAv {
     return $liste
 }
 
-function Save-Profil([string]$dosya, [string]$ad) {
-    Set-Content -LiteralPath $IniFile -Value @(('profile=' + $dosya), ('name=' + $ad)) -Encoding ASCII -Force
+function Save-Profil([string]$key, [string]$ad) {
+    $cfg['profile'] = $key
+    $cfg['profileName'] = $ad
+    Save-KacakConfig $cfg | Out-Null
 }
 
 function Read-SavedProfil {
-    if (-not (Test-Path -LiteralPath $IniFile)) { return $null }
-    $p = ''; $n = ''
-    foreach ($s in (Get-Content -LiteralPath $IniFile)) {
-        if ($s -match '^\s*profile\s*=\s*(.+?)\s*$') { $p = $Matches[1] }
-        if ($s -match '^\s*name\s*=\s*(.+?)\s*$') { $n = $Matches[1] }
-    }
-    if ($p -and (Test-Path -LiteralPath (Join-Path $Base $p))) {
-        return [pscustomobject]@{ Dosya = $p; Ad = $n }
+    $c = Load-KacakConfig
+    if ($c['profile']) {
+        return [pscustomobject]@{ Dosya = $c['profile']; Ad = $c['profileName'] }
     }
     return $null
 }
@@ -200,16 +198,17 @@ $pSecim = Read-Choice @('1', '2')
 
 $secilenProfil = $null
 if ($pSecim -eq '1') {
-    $akilli = Join-Path $Base 'akilli_secici.ps1'
-    if (Test-Path -LiteralPath $akilli) {
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $akilli
-        if ($LASTEXITCODE -eq 0) {
-            $secilenProfil = Read-SavedProfil
-        } else {
-            Write-Host '   [ !! ] Akilli Secici bir profil secemedi. Elle secebilirsiniz.' -ForegroundColor Yellow
-        }
+    Write-Host '   Profiller test ediliyor, lutfen bekleyin...' -ForegroundColor Cyan
+    $res = Invoke-KacakSmartPicker -TargetKeys $cfg['targets'] -OnProgress {
+        param($m)
+        Write-Host ('   -> ' + $m) -ForegroundColor DarkGray
+    }
+    if ($res.Winner) {
+        $cfg = Load-KacakConfig
+        $secilenProfil = [pscustomobject]@{ Dosya = $res.Winner.Key; Ad = $res.Winner.Name }
+        Write-Host ('   [ OK ] En iyi profil: ' + $res.Winner.Name + ' (' + $res.Winner.AvgMs + ' ms)') -ForegroundColor Green
     } else {
-        Write-Host '   [HATA] akilli_secici.ps1 bulunamadi.' -ForegroundColor Red
+        Write-Host '   [ !! ] Akilli Secici bir profil secemedi. Elle secebilirsiniz.' -ForegroundColor Yellow
     }
 }
 
@@ -223,10 +222,10 @@ if (-not $secilenProfil) {
     Write-Host '   Seciminiz (1-4): ' -NoNewline
     $elle = Read-Choice @('1', '2', '3', '4')
     switch ($elle) {
-        '1' { Save-Profil 'roblox_dnsredir_alternative.cmd' 'Google DNS' }
-        '2' { Save-Profil 'roblox_dnsredir_alternative2.cmd' 'Cloudflare DNS' }
-        '3' { Save-Profil 'roblox_dnsredir_alternative_adguard.cmd' 'AdGuard DNS' }
-        '4' { Save-Profil 'roblox_dnsredir.cmd' 'Quad9 DNS' }
+        '1' { Save-Profil 'google' 'Google DNS' }
+        '2' { Save-Profil 'cloudflare' 'Cloudflare DNS' }
+        '3' { Save-Profil 'adguard' 'AdGuard DNS' }
+        '4' { Save-Profil 'quad9' 'Quad9 DNS' }
     }
     $secilenProfil = Read-SavedProfil
     if ($secilenProfil) {
@@ -238,40 +237,24 @@ if (-not $secilenProfil) {
 Write-Step '4/5' $(if ($Lang -eq 'EN') { 'Startup Mode' } else { 'Calisma Sekli' })
 Write-Host '   KacakDPI nasil calissin?' -ForegroundColor Cyan
 Write-Host '   [1] Modern Kontrol Paneli + Sistem Tepsisi (Onerilen - gizli arka plan)' -ForegroundColor Green
-Write-Host '   [2] Sadece Roblox ile acilip kapansin (konsol modu)' -ForegroundColor Gray
-Write-Host '   [3] Bilgisayar acilisinda KacakDPI Windows Servisi olarak calissin' -ForegroundColor Gray
-Write-Host '   [4] Simdi baslatma, ana menuye gec' -ForegroundColor Gray
+Write-Host '   [2] Bilgisayar acilisinda KacakDPI Windows Servisi olarak calissin' -ForegroundColor Gray
+Write-Host '   [3] Simdi baslatma, kurulumu bitir' -ForegroundColor Gray
 Write-Host ''
-Write-Host '   Seciminiz (1-4): ' -NoNewline
-$modSecim = Read-Choice @('1', '2', '3', '4')
+Write-Host '   Seciminiz (1-3): ' -NoNewline
+$modSecim = Read-Choice @('1', '2', '3')
 
 # --- ADIM 5: Masaustu Kisayolu ---
 Write-Step '5/5' $(if ($Lang -eq 'EN') { 'Desktop Shortcut' } else { 'Masaustu Kisayolu' })
 if (Ask-Yn $(if ($Lang -eq 'EN') { 'Create a KacakDPI shortcut on Desktop?' } else { 'Masaustune ozel ikonlu KacakDPI kisayolu olusturulsun mu?' }) $true) {
     try {
-        $corePath = Join-Path $Base 'kacakdpi_core.ps1'
-        $icoPath = $null
-        if (Test-Path -LiteralPath $corePath) {
-            . $corePath
-            $icoPath = Ensure-KacakIcon
-            $cfg = Load-KacakConfig
-            if ($secilenProfil) {
-                $cfg['profile'] = $secilenProfil.Dosya
-                $cfg['profileName'] = $secilenProfil.Ad
-            }
-            Save-KacakConfig $cfg | Out-Null
-        }
+        $icoPath = Ensure-KacakIcon
         $desktop = [Environment]::GetFolderPath('Desktop')
         $lnkPath = Join-Path $desktop 'KacakDPI.lnk'
         $wsh = New-Object -ComObject WScript.Shell
         $sc = $wsh.CreateShortcut($lnkPath)
         $vbsPath = Join-Path $Base 'KacakDPI.vbs'
-        if (Test-Path -LiteralPath $vbsPath) {
-            $sc.TargetPath = 'wscript.exe'
-            $sc.Arguments = '"' + $vbsPath + '"'
-        } else {
-            $sc.TargetPath = Join-Path $Base 'DNSTEST.bat'
-        }
+        $sc.TargetPath = 'wscript.exe'
+        $sc.Arguments = '"' + $vbsPath + '"'
         $sc.WorkingDirectory = $Base
         $sc.Description = 'KacakDPI - Modern DPI Bypass Araci'
         if ($icoPath -and (Test-Path -LiteralPath $icoPath)) { $sc.IconLocation = $icoPath }
@@ -287,7 +270,7 @@ Write-Host ''
 $profilAd = if ($secilenProfil) { $secilenProfil.Ad } else { 'yok' }
 Write-Banner 'Kurulum Tamamlandi!' @(
     ('Secilen profil: ' + $profilAd),
-    'Modern panel icin KacakDPI.bat, konsol menusu icin DNSTEST.bat kullanabilirsiniz.'
+    'Modern panel icin KacakDPI.bat dosyasini kullanabilirsiniz.'
 ) 'Green'
 
 if ($modSecim -eq '1') {
@@ -296,21 +279,12 @@ if ($modSecim -eq '1') {
         Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $vbs + '"')
     }
 } elseif ($modSecim -eq '2') {
-    $baslat = Join-Path $Base 'roblox_ile_baslat.ps1'
-    if (Test-Path -LiteralPath $baslat) {
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $baslat
-    }
-} elseif ($modSecim -eq '3') {
-    $corePath = Join-Path $Base 'kacakdpi_core.ps1'
-    if (Test-Path -LiteralPath $corePath) {
-        . $corePath
-        $pf = if ($secilenProfil) { $secilenProfil.Dosya } else { 'roblox_dnsredir_alternative2.cmd' }
-        Write-Host ('   KacakDPI Windows servisi kuruluyor (' + $pf + ')...') -ForegroundColor Cyan
-        if (Install-KacakService -ProfileFile $pf) {
-            Write-Host '   [ OK ] KacakDPI servisi kuruldu ve baslatildi.' -ForegroundColor Green
-        } else {
-            Write-Host '   [HATA] Servis kurulamadi.' -ForegroundColor Red
-        }
+    $pf = if ($secilenProfil) { $secilenProfil.Dosya } else { 'cloudflare' }
+    Write-Host ('   KacakDPI Windows servisi kuruluyor (' + $pf + ')...') -ForegroundColor Cyan
+    if (Install-KacakService -ProfileFile $pf) {
+        Write-Host '   [ OK ] KacakDPI servisi kuruldu ve baslatildi.' -ForegroundColor Green
+    } else {
+        Write-Host '   [HATA] Servis kurulamadi.' -ForegroundColor Red
     }
 }
 

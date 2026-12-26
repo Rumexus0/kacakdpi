@@ -13,16 +13,27 @@ $script:KacakAssetsDir = Join-Path $script:KacakBase 'assets'
 $script:KacakIconPath = Join-Path $script:KacakAssetsDir 'kacakdpi.ico'
 $script:KacakServiceName = 'KacakDPI'
 
-# Bilinen profiller (beyaz liste - yonetici izniyle guvenli calistirma icin)
+# KacakDPI profil katalogu (harici .cmd dosyasi gerektirmez)
 $script:KacakProfiles = [ordered]@{
-    'roblox_dnsredir_alternative.cmd'         = @{ Name = 'Google DNS';     Args = '-5 --set-ttl 5 --dns-addr 8.8.8.8 --dns-port 53 --dnsv6-addr 2001:4860:4860::8888 --dnsv6-port 53'; ShortDns = '8.8.8.8' }
-    'roblox_dnsredir_alternative2.cmd'        = @{ Name = 'Cloudflare DNS'; Args = '-5 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1' }
-    'roblox_dnsredir_alternative_adguard.cmd' = @{ Name = 'AdGuard DNS';    Args = '-5 --set-ttl 5 --dns-addr 94.140.14.14 --dns-port 53 --dnsv6-addr 2a10:50c0::ad1:ff --dnsv6-port 53'; ShortDns = '94.140.14.14' }
-    'roblox_dnsredir.cmd'                     = @{ Name = 'Quad9 DNS';      Args = '-5 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9' }
-    'roblox_mod_a.cmd'                        = @{ Name = 'Mod A';          Args = ''; ShortDns = 'Mod A' }
-    'roblox_mod_b.cmd'                        = @{ Name = 'Mod B';          Args = ''; ShortDns = 'Mod B' }
-    'roblox_mod_c.cmd'                        = @{ Name = 'Mod C';          Args = ''; ShortDns = 'Mod C' }
-    'roblox_mod_d.cmd'                        = @{ Name = 'Mod D';          Args = ''; ShortDns = 'Mod D' }
+    'google'     = @{ Name = 'Google DNS';     Args = '-5 --set-ttl 5 --dns-addr 8.8.8.8 --dns-port 53 --dnsv6-addr 2001:4860:4860::8888 --dnsv6-port 53'; ShortDns = '8.8.8.8'; Base = $true }
+    'cloudflare' = @{ Name = 'Cloudflare DNS'; Args = '-5 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1'; Base = $true }
+    'adguard'    = @{ Name = 'AdGuard DNS';    Args = '-5 --set-ttl 5 --dns-addr 94.140.14.14 --dns-port 53 --dnsv6-addr 2a10:50c0::ad1:ff --dnsv6-port 53'; ShortDns = '94.140.14.14'; Base = $true }
+    'quad9'      = @{ Name = 'Quad9 DNS';      Args = '-5 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9'; Base = $true }
+    'mod_a'      = @{ Name = 'Mod A (wrong-seq)';       Args = '-6 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -6'; Base = $false }
+    'mod_b'      = @{ Name = 'Mod B (wrong-chksum)';    Args = '-7 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -7'; Base = $false }
+    'mod_c'      = @{ Name = 'Mod C (seq+chksum+QUIC)'; Args = '-9 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -9'; Base = $false }
+    'mod_d'      = @{ Name = 'Mod D (parcalama)';       Args = '-4 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -4'; Base = $false }
+}
+
+$script:KacakLegacyMap = @{
+    'roblox_dnsredir_alternative.cmd'         = 'google'
+    'roblox_dnsredir_alternative2.cmd'        = 'cloudflare'
+    'roblox_dnsredir_alternative_adguard.cmd' = 'adguard'
+    'roblox_dnsredir.cmd'                     = 'quad9'
+    'roblox_mod_a.cmd'                        = 'mod_a'
+    'roblox_mod_b.cmd'                        = 'mod_b'
+    'roblox_mod_c.cmd'                        = 'mod_c'
+    'roblox_mod_d.cmd'                        = 'mod_d'
 }
 
 # Desteklenen hedef oyun/uygulamalar
@@ -73,13 +84,13 @@ function Get-DefaultKacakConfig {
     return [ordered]@{
         version                    = $script:KacakVersion
         language                   = 'TR'
-        profile                    = 'roblox_dnsredir_alternative2.cmd'
+        profile                    = 'cloudflare'
         profileName                = 'Cloudflare DNS'
         targets                    = @('roblox')
         notifications              = $true
         autoRefreshOnNetworkChange = $true
         minimizeToTray             = $true
-        startMode                  = 'app'
+        startMode                  = 'gui'
         lastNetworkSig             = ''
         lastLatencyMs              = 0
         lastUpdated                = (Get-Date -Format 's')
@@ -101,42 +112,31 @@ function Load-KacakConfig {
         } catch {
             Write-KacakLog ('config.json okunamadi: ' + $_.Exception.Message) 'WARN'
         }
-    } elseif (Test-Path -LiteralPath $script:KacakLegacyIniPath) {
-        # Eski ayar.ini dosyasindan otomatik gecis
-        try {
-            foreach ($line in (Get-Content -LiteralPath $script:KacakLegacyIniPath)) {
-                if ($line -match '^\s*profile\s*=\s*(.+?)\s*$') {
-                    $p = $Matches[1]
-                    if ($script:KacakProfiles.Contains($p)) {
-                        $cfg['profile'] = $p
-                        $cfg['profileName'] = $script:KacakProfiles[$p].Name
-                    }
-                }
-            }
-            Save-KacakConfig $cfg | Out-Null
-            Write-KacakLog 'ayar.ini icinden config.json dosyasina gecildi.' 'INFO'
-        } catch {}
     }
 
-    if (-not $script:KacakProfiles.Contains($cfg['profile'])) {
-        $cfg['profile'] = 'roblox_dnsredir_alternative2.cmd'
-        $cfg['profileName'] = 'Cloudflare DNS'
+    if ($script:KacakLegacyMap.ContainsKey($cfg['profile'])) {
+        $cfg['profile'] = $script:KacakLegacyMap[$cfg['profile']]
     }
+    if (-not $script:KacakProfiles.Contains($cfg['profile'])) {
+        $cfg['profile'] = 'cloudflare'
+    }
+    $cfg['profileName'] = $script:KacakProfiles[$cfg['profile']].Name
     return $cfg
 }
 
 function Save-KacakConfig {
     param([hashtable]$Config)
     try {
+        if ($script:KacakLegacyMap.ContainsKey($Config['profile'])) {
+            $Config['profile'] = $script:KacakLegacyMap[$Config['profile']]
+        }
         $Config['version'] = $script:KacakVersion
         $Config['lastUpdated'] = (Get-Date -Format 's')
+        if ($Config['profile'] -and $script:KacakProfiles.Contains($Config['profile'])) {
+            $Config['profileName'] = $script:KacakProfiles[$Config['profile']].Name
+        }
         $json = $Config | ConvertTo-Json -Depth 4
         [IO.File]::WriteAllText($script:KacakConfigPath, $json, (New-Object Text.UTF8Encoding($false)))
-        # Geriye donuk uyumluluk icin ayar.ini'yi de guncelle
-        if ($Config['profile'] -and $script:KacakProfiles.Contains($Config['profile'])) {
-            $name = $script:KacakProfiles[$Config['profile']].Name
-            Set-Content -LiteralPath $script:KacakLegacyIniPath -Value @(('profile=' + $Config['profile']), ('name=' + $name)) -Encoding ASCII -Force -ErrorAction SilentlyContinue
-        }
         return $true
     } catch {
         Write-KacakLog ('config.json yazilamadi: ' + $_.Exception.Message) 'ERROR'
@@ -218,18 +218,88 @@ function Get-KacakExePath {
 
 function Get-KacakProfileArgs {
     param([string]$ProfileFile)
+    if ($script:KacakLegacyMap.ContainsKey($ProfileFile)) {
+        $ProfileFile = $script:KacakLegacyMap[$ProfileFile]
+    }
     if (-not $script:KacakProfiles.Contains($ProfileFile)) { return $null }
-    $direct = $script:KacakProfiles[$ProfileFile].Args
-    if ($direct) { return $direct }
-    # Uretilen Mod A-D .cmd icinden argumanlari oku
-    $cmdPath = Join-Path $script:KacakBase $ProfileFile
-    if (Test-Path -LiteralPath $cmdPath) {
-        $txt = Get-Content -LiteralPath $cmdPath -Raw -ErrorAction SilentlyContinue
-        if ($txt -match 'goodbyedpi\.exe\s+([^\r\n]+)') {
-            return $Matches[1].Trim()
+    return $script:KacakProfiles[$ProfileFile].Args
+}
+
+# ------------------------------------------------------------------ AKILLI SECICI & RAPOR (YERLESIK)
+
+function Invoke-KacakSmartPicker {
+    param(
+        [string[]]$TargetKeys = @('roblox'),
+        [scriptblock]$OnProgress = $null
+    )
+    $hosts = Get-KacakTargetHosts -TargetKeys $TargetKeys
+    $wasRunning = Test-KacakEngineRunning
+    $results = @()
+
+    $baseProfiles = @($script:KacakProfiles.Keys | Where-Object { $script:KacakProfiles[$_].Base })
+    foreach ($pk in $baseProfiles) {
+        $pName = $script:KacakProfiles[$pk].Name
+        if ($OnProgress) { & $OnProgress ("Test ediliyor: $pName...") }
+        ipconfig /flushdns | Out-Null
+        if (-not (Start-KacakEngine -ProfileFile $pk)) { continue }
+        $r = Test-KacakQuickAccess -Hosts $hosts
+        Stop-KacakEngine
+        $results += [pscustomobject]@{ Key = $pk; Name = $pName; Ok = $r.Ok; Total = $r.Total; AvgMs = $r.AvgMs }
+    }
+
+    $bestOk = if ($results.Count -gt 0) { ($results | Measure-Object -Property Ok -Maximum).Maximum } else { 0 }
+    if ($bestOk -lt 3) {
+        $modProfiles = @($script:KacakProfiles.Keys | Where-Object { -not $script:KacakProfiles[$_].Base })
+        foreach ($pk in $modProfiles) {
+            $pName = $script:KacakProfiles[$pk].Name
+            if ($OnProgress) { & $OnProgress ("Ek mod deneniyor: $pName...") }
+            ipconfig /flushdns | Out-Null
+            if (-not (Start-KacakEngine -ProfileFile $pk)) { continue }
+            $r = Test-KacakQuickAccess -Hosts $hosts
+            Stop-KacakEngine
+            $results += [pscustomobject]@{ Key = $pk; Name = $pName; Ok = $r.Ok; Total = $r.Total; AvgMs = $r.AvgMs }
+            if ($r.Ok -eq $r.Total) { break }
         }
     }
-    return $null
+
+    $winner = $results | Where-Object { $_.Ok -gt 0 } | Sort-Object @{ Expression = 'Ok'; Descending = $true }, @{ Expression = 'AvgMs'; Descending = $false } | Select-Object -First 1
+    if ($winner) {
+        $cfg = Load-KacakConfig
+        $cfg['profile'] = $winner.Key
+        $cfg['profileName'] = $winner.Name
+        $cfg['lastLatencyMs'] = $winner.AvgMs
+        Save-KacakConfig $cfg | Out-Null
+        Write-KacakLog ("Akilli Secici secimi: $($winner.Name) ($($winner.Ok)/$($winner.Total), $($winner.AvgMs) ms)") 'INFO'
+    } elseif ($wasRunning) {
+        $cfg = Load-KacakConfig
+        Start-KacakEngine -ProfileFile $cfg['profile'] | Out-Null
+    }
+    return [pscustomobject]@{ Winner = $winner; All = $results }
+}
+
+function New-KacakDiagnosticReport {
+    param([string[]]$TargetKeys = @('roblox'))
+    $cfg = Load-KacakConfig
+    $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+    $av = @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue)
+    $svcs = @(Get-KacakServices)
+    $hosts = Get-KacakTargetHosts -TargetKeys $TargetKeys
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('=== KacakDPI Tani Raporu ===')
+    $lines.Add('Tarih: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+    $lines.Add('Surum: v' + $script:KacakVersion)
+    $lines.Add('Profil: ' + $cfg['profileName'] + ' (' + $cfg['profile'] + ')')
+    $lines.Add('Windows: ' + $(if ($os) { $os.Caption + ' ' + $os.Version + ' (' + $os.OSArchitecture + ')' } else { 'bilinmiyor' }))
+    $lines.Add('PowerShell: ' + $PSVersionTable.PSVersion.ToString())
+    $lines.Add('Motor: ' + $(if (Test-KacakEngineRunning) { 'CALISIYOR' } else { 'kapali' }))
+    $lines.Add('Servis: ' + $(if ($svcs.Count -gt 0) { ($svcs | ForEach-Object { $_.Name + ':' + $_.Status }) -join ', ' } else { 'kurulu degil' }))
+    $lines.Add('Antivirus: ' + $(if ($av.Count -gt 0) { ($av | ForEach-Object { $_.displayName }) -join ', ' } else { 'okunamadi' }))
+    $lines.Add('--- Site Erisim Testi ---')
+    $r = Test-KacakQuickAccess -Hosts $hosts
+    $lines.Add("Ozet: $($r.Ok)/$($r.Total) erisilebilir, ort $($r.AvgMs) ms")
+    $outPath = Join-Path $script:KacakBase 'rapor.txt'
+    [IO.File]::WriteAllLines($outPath, $lines.ToArray(), (New-Object System.Text.UTF8Encoding($true)))
+    return [pscustomobject]@{ Path = $outPath; Text = ($lines.ToArray() -join "`r`n") }
 }
 
 function Get-KacakEngineProcess {

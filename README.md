@@ -1,28 +1,30 @@
 # KacakDPI (v2.0)
 
-Klasik siyah CMD penceresi yerine **modern koyu temalı kontrol paneli**, **sistem tepsisi (Tray)**, **gizli arka plan motoru**, **Windows bildirimleri**, **çoklu uygulama takibi (Roblox, Discord, Steam)** ve **soru-cevap kurulum sihirbazı** içeren DPI bypass aracı.
+Klasik siyah CMD penceresi yerine **modern koyu temalı yönetim paneli**, **sistem tepsisi (Tray)**, **etki edilen web siteleri canlı testi**, **gizli arka plan motoru**, **çoklu uygulama takibi (Roblox, Discord, Steam)** ve **soru-cevap kurulum sihirbazı** içeren DPI bypass aracı.
 
-> **Not:** KacakDPI bir VPN değildir. İnternet trafiğinizi üçüncü taraf sunuculara yönlendirmez; sadece paketlerin DPI (Derin Paket İnceleme) engellerine takılmasını önler.
+Tüm betikler (`kacakdpi_core.ps1`, `KacakDPI_GUI.ps1`, `kurulum_sihirbazi.ps1`, `kaldir.ps1`) doğrudan **KacakDPI**'a aittir; harici `.cmd` profil veya servis dosyaları içermez.
+
+> **Not:** KacakDPI bir VPN değildir. İnternet trafiğinizi üçüncü taraf sunuculara yönlendirmez; yalnızca paketlerin DPI (Derin Paket İnceleme) engellerine takılmasını önler.
 
 ## Hızlı Başlangıç
 
-- **Modern Arayüz (Önerilen):** `KacakDPI.bat` veya `KacakDPI.vbs` dosyasına çift tıklayın (siyah CMD penceresi açılmaz).
-- **Soru-Cevap Kurulumu:** `kurulum.bat` veya `DNSTEST.bat` (ilk açılışta otomatik başlar).
-- **Temiz Kaldırma:** `Kaldir.bat` (servisleri, kısayolları ve isteğe bağlı ayar/logları kaldırır).
+- **Modern Yönetim Paneli (Önerilen):** `KacakDPI.bat` veya `KacakDPI.vbs` (siyah CMD penceresi açılmaz).
+- **Soru-Cevap Kurulum Sihirbazı:** `kurulum.bat`.
+- **Temiz Kaldırma:** `Kaldir.bat` (Windows servisleri, kısayol ve isteğe bağlı ayar/logları kaldırır).
 
-## Öne Çıkan Özellikler (v2.0)
+## Dosya Yapısı
 
-- **Gizli Arka Plan Motoru:** `goodbyedpi.exe` penceresiz (`CreateNoWindow` / `Hidden`) çalışır.
-- **Sistem Tepsisi (Tray):** Kapatınca sağ alt köşede çalışmaya devam eder; sağ tık menüsüyle yönetilir.
-- **Özel İkon:** `assets\kacakdpi.ico` GUI, tepsi ve masaüstü kısayolunda kullanılır.
-- **İki Aşamalı Akıllı Seçici:** Önce 4 DNS profilini test eder, gerekirse otomatik ek bypass modları (`Mod A–D`) üretip en hızlısını seçer.
-- **Çoklu Uygulama:** Roblox, Discord ve Steam için otomatik aç/kapa takibi.
-- **Ağ Değişikliği Algılama:** Wi-Fi / ağ değiştiğinde bildirim verir.
-- **Yapılandırılmış Ayar ve Log:** `config.json` ve döndürülen `logs\kacakdpi.log` (git'e dahil edilmez).
-- **Ayrı Windows Servis Adı:** `GoodbyeDPI` yerine `KacakDPI` adıyla kurulum (eski servislerle çakışmayı önler).
-- **Otomatik Kaldırıcı:** `Kaldir.bat` / `kaldir.ps1` ile tek tıkla tam temizlik.
+| Dosya | Görevi |
+| --- | --- |
+| `KacakDPI.bat` / `KacakDPI.vbs` | Gizli başlatıcı |
+| `KacakDPI_GUI.ps1` | Modern yönetim paneli, sistem tepsisi ve canlı web sitesi testi |
+| `kacakdpi_core.ps1` | Ortak motor (DNS profilleri, Mod A–D, Akıllı Seçici, Tanı Raporu, servis, log, ikon) |
+| `kurulum.bat` / `kurulum_sihirbazi.ps1` | Soru-cevap kurulum sihirbazı |
+| `Kaldir.bat` / `kaldir.ps1` | Otomatik kaldırıcı (Uninstaller) |
+| `assets/kacakdpi.ico` | Özel KacakDPI ikonu |
+| `x86/` & `x86_64/` | Derlenmiş GoodbyeDPI ve WinDivert çalışma zamanı ikilileri |
 
-## SHA256 Doğrulama (İkili Dosyalar)
+## SHA256 Doğrulama (Çalışma Zamanı İkilileri)
 
 | Dosya | SHA256 |
 | --- | --- |
@@ -34,12 +36,10 @@ Klasik siyah CMD penceresi yerine **modern koyu temalı kontrol paneli**, **sist
 | `x86_64/WinDivert.dll` | `6110BFA44667405179C3E15E12AF1B62037E447ED59B054B19042032995E6C7E` |
 | `x86_64/WinDivert64.sys` | `E69B5BA3F0CD6CFB2983E442636E7F0B342B61B15264B0328317D4559C82CF50` |
 
-## Kaynakça ve Teşekkürler
+## Kaynakça ve Lisans
 
-- Orijinal GoodbyeDPI: [ValdikSS/GoodbyeDPI](https://github.com/ValdikSS/GoodbyeDPI)
-- Türkiye uyarlaması: [cagritaskn/GoodbyeDPI-Turkey](https://github.com/cagritaskn/GoodbyeDPI-Turkey)
-- Roblox DNS/CDN düzeltme mimarisi: [LiXRDev/GoodbyeDPI-Turkey-Roblox-Fix](https://github.com/LiXRDev/GoodbyeDPI-Turkey-Roblox-Fix)
+Çalışma zamanında kullanılan derlenmiş ikililer kendi açık kaynak lisanslarına tabidir:
+- [ValdikSS/GoodbyeDPI](https://github.com/ValdikSS/GoodbyeDPI)
+- [cagritaskn/GoodbyeDPI-Turkey](https://github.com/cagritaskn/GoodbyeDPI-Turkey)
 
-## Yasal Uyarı
-
-Bu yazılım yalnızca **eğitim, araştırma ve erişim sorunlarını giderme** amacıyla açık kaynak (MIT) olarak paylaşılmıştır. Kullanımından doğabilecek her türlü yasal ve teknik sorumluluk tamamen kullanıcıya aittir. Roblox veya GoodbyeDPI geliştiricileriyle resmi bir bağlantısı yoktur.
+KacakDPI betikleri MIT lisansı altındadır. Kullanımından doğabilecek sorumluluk kullanıcıya aittir.

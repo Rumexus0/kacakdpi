@@ -127,12 +127,8 @@ $cmbProfile.Location = New-Object System.Drawing.Point(16, 32)
 $cmbProfile.Size = New-Object System.Drawing.Size(230, 28)
 $profileFiles = @()
 foreach ($key in $script:KacakProfiles.Keys) {
-    $isBase = -not ($key -like 'roblox_mod_*.cmd')
-    $exists = Test-Path -LiteralPath (Join-Path $Base $key)
-    if ($isBase -or $exists) {
-        [void]$cmbProfile.Items.Add($script:KacakProfiles[$key].Name)
-        $profileFiles += $key
-    }
+    [void]$cmbProfile.Items.Add($script:KacakProfiles[$key].Name)
+    $profileFiles += $key
 }
 $selIdx = [array]::IndexOf($profileFiles, $script:cfg['profile'])
 if ($selIdx -ge 0) { $cmbProfile.SelectedIndex = $selIdx } elseif ($cmbProfile.Items.Count -gt 0) { $cmbProfile.SelectedIndex = 0 }
@@ -545,32 +541,30 @@ $chkTray.Add_CheckedChanged({ Save-CurrentPrefs })
 $btnTestSites.Add_Click({ Test-AllListedSites })
 
 $btnSmart.Add_Click({
-    $scriptPath = Join-Path $Base 'akilli_secici.ps1'
-    if (Test-Path -LiteralPath $scriptPath) {
-        $form.Hide()
-        try {
-            $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "' + $scriptPath + '"') -PassThru
-            $proc.WaitForExit()
-            $iniPath = Join-Path $Base 'ayar.ini'
-            if (Test-Path -LiteralPath $iniPath) {
-                foreach ($line in (Get-Content -LiteralPath $iniPath)) {
-                    if ($line -match '^\s*profile\s*=\s*(.+?)\s*$') {
-                        $newPf = $Matches[1]
-                        if ($script:KacakProfiles.Contains($newPf)) {
-                            $script:cfg['profile'] = $newPf
-                            $script:cfg['profileName'] = $script:KacakProfiles[$newPf].Name
-                            Save-KacakConfig $script:cfg | Out-Null
-                        }
-                    }
-                }
-            }
+    $btnSmart.Enabled = $false
+    $btnSmart.Text = 'Test ediliyor...'
+    $btnToggle.Enabled = $false
+    try {
+        $res = Invoke-KacakSmartPicker -TargetKeys $script:cfg['targets'] -OnProgress {
+            param($msg)
+            $lblLatency.Text = $msg
+            [System.Windows.Forms.Application]::DoEvents()
+        }
+        if ($res.Winner) {
+            $script:cfg = Load-KacakConfig
             $idx = [array]::IndexOf($profileFiles, $script:cfg['profile'])
             if ($idx -ge 0) { $cmbProfile.SelectedIndex = $idx }
-        } finally {
-            $form.Show()
-            $form.Activate()
-            Update-UIState
+            Notify-User 'KacakDPI - Akıllı Seçici' ('En iyi profil: ' + $res.Winner.Name + ' (' + $res.Winner.AvgMs + ' ms)') 'Info'
+            $lblLatency.Text = 'En iyi: ' + $res.Winner.Name + ' (' + $res.Winner.AvgMs + ' ms)'
+        } else {
+            Notify-User 'KacakDPI - Akıllı Seçici' 'Çalışan profil bulunamadı.' 'Warning'
+            $lblLatency.Text = 'Çalışan profil bulunamadı'
         }
+    } finally {
+        $btnSmart.Text = 'Akıllı Seçici (Test)'
+        $btnSmart.Enabled = $true
+        $btnToggle.Enabled = $true
+        Update-UIState
     }
 })
 
@@ -585,9 +579,14 @@ $btnCache.Add_Click({
 $miCache.Add_Click({ $btnCache.PerformClick() })
 
 $btnReport.Add_Click({
-    $rp = Join-Path $Base 'sorun_raporu.ps1'
-    if (Test-Path -LiteralPath $rp) {
-        Start-Process -FilePath 'powershell.exe' -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "' + $rp + '"')
+    $btnReport.Enabled = $false
+    try {
+        $rep = New-KacakDiagnosticReport -TargetKeys $script:cfg['targets']
+        try { Set-Clipboard -Value $rep.Text -ErrorAction SilentlyContinue } catch {}
+        Notify-User 'KacakDPI' 'Rapor rapor.txt olarak kaydedildi ve panoya kopyalandı.' 'Info'
+        Start-Process notepad.exe $rep.Path
+    } finally {
+        $btnReport.Enabled = $true
     }
 })
 $miReport.Add_Click({ $btnReport.PerformClick() })
