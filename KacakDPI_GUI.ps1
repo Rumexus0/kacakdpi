@@ -110,7 +110,7 @@ $pnlMain.Size = New-Object System.Drawing.Size(436, 134)
 $form.Controls.Add($pnlMain)
 
 $lblProfileTitle = New-Object System.Windows.Forms.Label
-$lblProfileTitle.Text = 'AKT?F PROF?L'
+$lblProfileTitle.Text = "AKT$([char]0x0130)F PROF$([char]0x0130)L"
 $lblProfileTitle.Font = $fontSec
 $lblProfileTitle.ForeColor = $cMuted
 $lblProfileTitle.Location = New-Object System.Drawing.Point(16, 12)
@@ -190,7 +190,7 @@ $pnlTargets.Size = New-Object System.Drawing.Size(436, 66)
 $form.Controls.Add($pnlTargets)
 
 $lblTargets = New-Object System.Windows.Forms.Label
-$lblTargets.Text = 'OTOMAT?K TAK?P ED?LECEK UYGULAMALAR'
+$lblTargets.Text = "OTOMAT$([char]0x0130)K TAK$([char]0x0130)P ED$([char]0x0130)LECEK UYGULAMALAR"
 $lblTargets.Font = $fontSec
 $lblTargets.ForeColor = $cMuted
 $lblTargets.Location = New-Object System.Drawing.Point(16, 10)
@@ -229,7 +229,7 @@ $pnlSites.Size = New-Object System.Drawing.Size(436, 152)
 $form.Controls.Add($pnlSites)
 
 $lblSites = New-Object System.Windows.Forms.Label
-$lblSites.Text = 'ETK? ED?LEN WEB S?TELER?'
+$lblSites.Text = "ETK$([char]0x0130) ED$([char]0x0130)LEN WEB S$([char]0x0130)TELER$([char]0x0130)"
 $lblSites.Font = $fontSec
 $lblSites.ForeColor = $cMuted
 $lblSites.Location = New-Object System.Drawing.Point(16, 10)
@@ -269,7 +269,7 @@ $lvSites.Size = New-Object System.Drawing.Size(404, 106)
 [void]$lvSites.Columns.Add("S$([char]0x00FC)re", 68)
 $pnlSites.Controls.Add($lvSites)
 
-# Kart 4: Ara?lar
+# Kart 4: Araclar
 $pnlTools = New-Object System.Windows.Forms.Panel
 $pnlTools.BackColor = $cCard
 $pnlTools.Location = New-Object System.Drawing.Point(20, 462)
@@ -405,7 +405,7 @@ function Update-UIState {
     $lblDnsInfo.Text = 'DNS: ' + $dns + '  |  Servis: ' + $svcTxt
 
     if ($running) {
-        $lblStatusPill.Text = 'AKT?F'
+        $lblStatusPill.Text = "AKT$([char]0x0130)F"
         $lblStatusPill.BackColor = [System.Drawing.Color]::FromArgb(6, 78, 59)
         $lblStatusPill.ForeColor = $cAccent
         $btnToggle.Text = 'DURDUR'

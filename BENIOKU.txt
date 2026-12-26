@@ -1,0 +1,114 @@
+====================================================================
+                      KacakDPI v2.0 - BENIOKU
+====================================================================
+
+KacakDPI, klasik siyah CMD penceresi yerine modern koyu temali
+yonetim paneli, sistem tepsisi (sag alt kose), gizli arka plan
+motoru ve canli web sitesi testi sunan bir DPI bypass aracidir.
+
+NOT: KacakDPI bir VPN degildir. Internet trafiginizi baska bir
+sunucuya yonlendirmez; yalnizca paketlerin DPI engellerine
+takilmasini onler.
+
+
+--------------------------------------------------------------------
+1) KURULUM ADIMLARI
+--------------------------------------------------------------------
+
+1. Indirdiginiz zip dosyasini bir klasore cikarin.
+   (Zip icinden dogrudan calistirmayin, dosyalar eksik acilir.)
+
+2. Ilk kurulum icin "kurulum.bat" dosyasina cift tiklayin.
+   - Windows yonetici izni isteyecektir, "Evet" deyin.
+   - Soru-cevap sihirbazi sirayla su sorulari sorar:
+     a) Antivirus ve Defender karantina kontrolu
+     b) Roblox onbelleginin (%TEMP%\Roblox) temizlenmesi
+     c) En hizli DNS profilinin otomatik bulunmasi (Akilli Secici)
+        veya elle secilmesi (Google, Cloudflare, AdGuard, Quad9)
+     d) Calisma sekli (Modern Panel / Windows Servisi / Sadece kaydet)
+     e) Masaustune ozel ikonlu KacakDPI kisayolu olusturulmasi
+
+3. Kurulumdan sonra kullanmak icin:
+   - "KacakDPI.bat" veya masaustundeki "KacakDPI" kisayoluna
+     cift tiklayin (siyah CMD penceresi acilmadan panel acilir).
+   - "BASLAT" butonuna basin.
+   - "Otomatik: ACIK" yaparsaniz secili uygulamalar (Roblox, Discord,
+     Steam) acildiginda KacakDPI kendiliginden baslar, kapandiginda
+     otomatik kapanir.
+   - "ETKI EDILEN WEB SITELERI" bolumunden "Tumunu Test Et" diyerek
+     sitelerin erisim durumunu ve gecikmesini (ms) gorebilirsiniz.
+   - Pencereyi kapattiginizda sag alt kosedeki sistem tepsisi
+     simgesinde calismaya devam eder. Tamamen kapatmak icin simgeye
+     sag tiklayip "Tamamen Cik" secin.
+
+
+--------------------------------------------------------------------
+2) DOSYALAR NE ISE YARAR?
+--------------------------------------------------------------------
+
+KacakDPI.bat
+  Modern yonetim panelini baslatan ana dosyadir.
+
+KacakDPI.vbs
+  KacakDPI.bat'in siyah CMD penceresi gostermeden (tamamen gizli)
+  acilmasini saglayan yardimci baslaticidir.
+
+KacakDPI_GUI.ps1
+  Modern koyu temali yonetim paneli, sistem tepsisi (tray) menusu
+  ve canli web sitesi erisim testi arayuzudur.
+
+kacakdpi_core.ps1
+  Projenin ortak motorudur: DNS profilleri, ek bypass modlari
+  (Mod A-D), Akilli Secici, Tani Raporu, Windows servis kurulumu,
+  ayarlar (config.json), loglama ve ozel ikon olusturma islerini yapar.
+
+kurulum.bat / kurulum_sihirbazi.ps1
+  Ilk kurulum icin soru-cevap seklinde calisan kurulum sihirbazidir.
+
+Kaldir.bat / kaldir.ps1
+  KacakDPI'i temiz sekilde kaldirir (Windows servislerini, WinDivert
+  suruculerini, masaustu kisayolunu ve isterseniz ayar/loglari siler).
+
+assets\kacakdpi.ico
+  Pencere, sistem tepsisi ve masaustu kisayolunda kullanilan ozel ikon.
+
+x86\ ve x86_64\
+  Aglardaki paketleri duzenleyen derlenmis GoodbyeDPI ve WinDivert
+  calisma zamani dosyalaridir (silmeyin, uygulama bunlarsiz calismaz).
+
+BENIOKU.txt
+  Bu kilavuz dosyasi.
+
+README.md
+  GitHub sayfasi icin teknik dokumantasyon ve SHA256 dogrulama tablosu.
+
+LICENSE
+  MIT acik kaynak lisans dosyasi.
+
+
+--------------------------------------------------------------------
+3) KULLANIM SIRASINDA OLUSAN DOSYALAR (KENDILIGINDEN OLUSUR)
+--------------------------------------------------------------------
+
+config.json       Secili profil, hedef uygulamalar ve tercihleriniz.
+logs\kacakdpi.log Sorun giderme icin kisa calisma kayitlari.
+rapor.txt         "Sorun Raporu Olustur" butonuna basinca olusur.
+
+
+--------------------------------------------------------------------
+4) SORUN GIDERME
+--------------------------------------------------------------------
+
+- Antivirus (Kaspersky, Defender vb.) engelliyorsa:
+  Bu klasoru antivirus dislama/istisna listesine ekleyin ve
+  karantinada goodbyedpi.exe veya WinDivert dosyasi varsa geri yukleyin.
+
+- Roblox gorselleri yuklenmiyorsa:
+  Yonetim panelindeki "Roblox Onbellek Temizle" butonuna basin ve
+  ardindan "Akilli Secici (Test)" ile en uygun profili buldurun.
+
+- Kaldirmak icin:
+  "Kaldir.bat" dosyasina cift tiklayin.
+
+Kaynak: https://github.com/Rumexus0/kacakdpi
+====================================================================
