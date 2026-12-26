@@ -13,22 +13,16 @@ $script:KacakAssetsDir = Join-Path $script:KacakBase 'assets'
 $script:KacakIconPath = Join-Path $script:KacakAssetsDir 'kacakdpi.ico'
 $script:KacakServiceName = 'KacakDPI'
 
-# KacakDPI profil katalogu (harici .cmd dosyasi gerektirmez)
-# Turkiye ISP'lerinde hem IPv4 hem IPv6 DNS zehirlenmesini engellemek icin --dnsv6-addr korunur.
+# KacakDPI profil katalogu (Release 1.3 ile birebir kanitlanmis profiller)
 $script:KacakProfiles = [ordered]@{
-    'yandex_quic' = @{ Name = 'Yandex 1253 (-9)';   Args = '-9 --set-ttl 5 --dns-addr 77.88.8.8 --dns-port 1253 --dnsv6-addr 2a02:6b8::feed:0ff --dnsv6-port 1253'; ShortDns = '77.88.8.8:1253'; Base = $true }
-    'quad9_quic'  = @{ Name = 'Quad9 9953 (-9)';    Args = '-9 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9:9953'; Base = $true }
-    'cf_quic'     = @{ Name = 'Cloudflare (-9)';    Args = '-9 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 (-9)'; Base = $true }
-    'google_quic' = @{ Name = 'Google DNS (-9)';    Args = '-9 --set-ttl 5 --dns-addr 8.8.8.8 --dns-port 53 --dnsv6-addr 2001:4860:4860::8888 --dnsv6-port 53'; ShortDns = '8.8.8.8 (-9)'; Base = $true }
-    'yandex_1253' = @{ Name = 'Yandex 1253 (-5)';   Args = '-5 --set-ttl 5 --dns-addr 77.88.8.8 --dns-port 1253 --dnsv6-addr 2a02:6b8::feed:0ff --dnsv6-port 1253'; ShortDns = '77.88.8.8:1253'; Base = $true }
-    'quad9'       = @{ Name = 'Quad9 9953 (-5)';    Args = '-5 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9:9953'; Base = $true }
-    'google'      = @{ Name = 'Google DNS (-5)';    Args = '-5 --set-ttl 5 --dns-addr 8.8.8.8 --dns-port 53 --dnsv6-addr 2001:4860:4860::8888 --dnsv6-port 53'; ShortDns = '8.8.8.8'; Base = $true }
-    'cloudflare'  = @{ Name = 'Cloudflare (-5)';    Args = '-5 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1'; Base = $true }
-    'adguard'     = @{ Name = 'AdGuard DNS (-5)';   Args = '-5 --set-ttl 5 --dns-addr 94.140.14.14 --dns-port 53 --dnsv6-addr 2a10:50c0::ad1:ff --dnsv6-port 53'; ShortDns = '94.140.14.14'; Base = $true }
-    'mod_a'       = @{ Name = 'Mod A (wrong-seq)';       Args = '-6 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9 + -6'; Base = $false }
-    'mod_b'       = @{ Name = 'Mod B (wrong-chksum)';    Args = '-7 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9 + -7'; Base = $false }
-    'mod_c'       = @{ Name = 'Mod C (seq+chksum+QUIC)'; Args = '-9 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9 + -9'; Base = $false }
-    'mod_d'       = @{ Name = 'Mod D (parcalama)';       Args = '-4 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9 + -4'; Base = $false }
+    'google'     = @{ Name = 'Google DNS';     Args = '-5 --set-ttl 5 --dns-addr 8.8.8.8 --dns-port 53 --dnsv6-addr 2001:4860:4860::8888 --dnsv6-port 53'; ShortDns = '8.8.8.8'; Base = $true }
+    'cloudflare' = @{ Name = 'Cloudflare DNS'; Args = '-5 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1'; Base = $true }
+    'adguard'    = @{ Name = 'AdGuard DNS';    Args = '-5 --set-ttl 5 --dns-addr 94.140.14.14 --dns-port 53 --dnsv6-addr 2a10:50c0::ad1:ff --dnsv6-port 53'; ShortDns = '94.140.14.14'; Base = $true }
+    'quad9'      = @{ Name = 'Quad9 DNS';      Args = '-5 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9:9953'; Base = $true }
+    'mod_a'      = @{ Name = 'Mod A (wrong-seq)';       Args = '-6 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -6'; Base = $false }
+    'mod_b'      = @{ Name = 'Mod B (wrong-chksum)';    Args = '-7 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -7'; Base = $false }
+    'mod_c'      = @{ Name = 'Mod C (seq+chksum+QUIC)'; Args = '-9 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -9'; Base = $false }
+    'mod_d'      = @{ Name = 'Mod D (parcalama)';       Args = '-4 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -4'; Base = $false }
 }
 
 $script:KacakLegacyMap = @{
