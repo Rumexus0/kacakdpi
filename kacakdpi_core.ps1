@@ -281,7 +281,7 @@ function Invoke-KacakSmartPicker {
     $wasRunning = Test-KacakEngineRunning
     $results = @()
 
-    # 1. Asama: 4 temel DNS profili tum hedef sitelere karsi test edilir
+    # 1. Asama: 4+ temel DNS profili tum hedef sitelere karsi test edilir (tam sonuc veren 2. turda dogrulanir)
     $baseProfiles = @($script:KacakProfiles.Keys | Where-Object { $script:KacakProfiles[$_].Base })
     foreach ($pk in $baseProfiles) {
         $pName = $script:KacakProfiles[$pk].Name
@@ -290,6 +290,13 @@ function Invoke-KacakSmartPicker {
         if (-not (Start-KacakEngineRaw -ArgsStr $pArgs -Label $pk)) { continue }
         ipconfig /flushdns | Out-Null
         $r = Test-KacakQuickAccess -Hosts $hosts
+        if ($r.Ok -eq $r.Total) {
+            ipconfig /flushdns | Out-Null
+            $r2 = Test-KacakQuickAccess -Hosts $hosts
+            $okMin = [math]::Min($r.Ok, $r2.Ok)
+            $avgMs = [int](($r.AvgMs + $r2.AvgMs) / 2)
+            $r = [pscustomobject]@{ Ok = $okMin; Total = $r.Total; AvgMs = $avgMs }
+        }
         Stop-KacakEngine
         $results += [pscustomobject]@{ Key = $pk; Name = $pName; Args = $pArgs; Ok = $r.Ok; Total = $r.Total; AvgMs = $r.AvgMs }
         if ($OnProgress) { & $OnProgress ("  $pName -> $($r.Ok)/$($r.Total) site, ort $($r.AvgMs) ms") }

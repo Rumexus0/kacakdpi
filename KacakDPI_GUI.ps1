@@ -437,19 +437,21 @@ function Test-AllListedSites {
         $item.ForeColor = $cWarn
         [System.Windows.Forms.Application]::DoEvents()
         $ok = $false; $ms = 0
-        try {
-            $r = [System.Net.HttpWebRequest]::Create('https://' + $h + '/')
-            $r.Method = 'HEAD'
-            $r.AllowAutoRedirect = $false
-            $r.Proxy = $null
-            $r.Timeout = 3500
-            $sw = [System.Diagnostics.Stopwatch]::StartNew()
-            try { $resp = $r.GetResponse(); $resp.Close(); $ok = $true; $ms = [int]$sw.ElapsedMilliseconds } catch {
-                $ex = $_.Exception
-                if ($ex.InnerException) { $ex = $ex.InnerException }
-                if ($ex.Response) { $ex.Response.Close(); $ok = $true; $ms = [int]$sw.ElapsedMilliseconds }
-            }
-        } catch {}
+        for ($try = 0; $try -lt 2 -and -not $ok; $try++) {
+            try {
+                $r = [System.Net.HttpWebRequest]::Create('https://' + $h + '/')
+                $r.Method = 'HEAD'
+                $r.AllowAutoRedirect = $false
+                $r.Proxy = $null
+                $r.Timeout = 4000
+                $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                try { $resp = $r.GetResponse(); $resp.Close(); $ok = $true; $ms = [int]$sw.ElapsedMilliseconds } catch {
+                    $ex = $_.Exception
+                    if ($ex.InnerException) { $ex = $ex.InnerException }
+                    if ($ex.Response) { $ex.Response.Close(); $ok = $true; $ms = [int]$sw.ElapsedMilliseconds }
+                }
+            } catch {}
+        }
         if ($ok) {
             $item.SubItems[1].Text = "Eri$([char]0x015F)ilebilir"
             $item.SubItems[2].Text = "$ms ms"
