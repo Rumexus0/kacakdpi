@@ -14,15 +14,20 @@ $script:KacakIconPath = Join-Path $script:KacakAssetsDir 'kacakdpi.ico'
 $script:KacakServiceName = 'KacakDPI'
 
 # KacakDPI profil katalogu (harici .cmd dosyasi gerektirmez)
+# IPv6 DNS zaman asimini ve QUIC/HTTP3 beklemelerini onlemek icin hiz odakli argumanlar
 $script:KacakProfiles = [ordered]@{
-    'google'     = @{ Name = 'Google DNS';     Args = '-5 --set-ttl 5 --dns-addr 8.8.8.8 --dns-port 53 --dnsv6-addr 2001:4860:4860::8888 --dnsv6-port 53'; ShortDns = '8.8.8.8'; Base = $true }
-    'cloudflare' = @{ Name = 'Cloudflare DNS'; Args = '-5 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1'; Base = $true }
-    'adguard'    = @{ Name = 'AdGuard DNS';    Args = '-5 --set-ttl 5 --dns-addr 94.140.14.14 --dns-port 53 --dnsv6-addr 2a10:50c0::ad1:ff --dnsv6-port 53'; ShortDns = '94.140.14.14'; Base = $true }
-    'quad9'      = @{ Name = 'Quad9 DNS';      Args = '-5 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953 --dnsv6-addr 2620:fe::fe --dnsv6-port 9953'; ShortDns = '9.9.9.9'; Base = $true }
-    'mod_a'      = @{ Name = 'Mod A (wrong-seq)';       Args = '-6 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -6'; Base = $false }
-    'mod_b'      = @{ Name = 'Mod B (wrong-chksum)';    Args = '-7 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -7'; Base = $false }
-    'mod_c'      = @{ Name = 'Mod C (seq+chksum+QUIC)'; Args = '-9 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -9'; Base = $false }
-    'mod_d'      = @{ Name = 'Mod D (parcalama)';       Args = '-4 --dns-addr 1.1.1.1 --dns-port 53 --dnsv6-addr 2606:4700:4700::1111 --dnsv6-port 53'; ShortDns = '1.1.1.1 + -4'; Base = $false }
+    'cloudflare_fast' = @{ Name = 'Cloudflare Hizli (-9)'; Args = '-9 --dns-addr 1.1.1.1 --dns-port 53'; ShortDns = '1.1.1.1 (-9)'; Base = $true }
+    'google_fast'     = @{ Name = 'Google Hizli (-9)';     Args = '-9 --dns-addr 8.8.8.8 --dns-port 53'; ShortDns = '8.8.8.8 (-9)'; Base = $true }
+    'yandex_1253'     = @{ Name = 'Yandex 1253 (-9)';      Args = '-9 --dns-addr 77.88.8.8 --dns-port 1253'; ShortDns = '77.88.8.8:1253'; Base = $true }
+    'quad9_9953'      = @{ Name = 'Quad9 9953 (-9)';       Args = '-9 --dns-addr 9.9.9.9 --dns-port 9953'; ShortDns = '9.9.9.9:9953'; Base = $true }
+    'cloudflare'      = @{ Name = 'Cloudflare TTL3 (-5)';  Args = '-5 --set-ttl 3 --dns-addr 1.1.1.1 --dns-port 53'; ShortDns = '1.1.1.1 (-5)'; Base = $true }
+    'google'          = @{ Name = 'Google TTL3 (-5)';      Args = '-5 --set-ttl 3 --dns-addr 8.8.8.8 --dns-port 53'; ShortDns = '8.8.8.8 (-5)'; Base = $true }
+    'adguard'         = @{ Name = 'AdGuard TTL5 (-5)';     Args = '-5 --set-ttl 5 --dns-addr 94.140.14.14 --dns-port 53'; ShortDns = '94.140.14.14'; Base = $true }
+    'quad9'           = @{ Name = 'Quad9 TTL5 (-5)';       Args = '-5 --set-ttl 5 --dns-addr 9.9.9.9 --dns-port 9953'; ShortDns = '9.9.9.9:9953'; Base = $true }
+    'mod_a'           = @{ Name = 'Mod A (wrong-seq)';       Args = '-6 --dns-addr 1.1.1.1 --dns-port 53'; ShortDns = '1.1.1.1 + -6'; Base = $false }
+    'mod_b'           = @{ Name = 'Mod B (wrong-chksum)';    Args = '-7 --dns-addr 1.1.1.1 --dns-port 53'; ShortDns = '1.1.1.1 + -7'; Base = $false }
+    'mod_c'           = @{ Name = 'Mod C (seq+chksum+QUIC)'; Args = '-9 --set-ttl 5 --dns-addr 1.1.1.1 --dns-port 53'; ShortDns = '1.1.1.1 + -9'; Base = $false }
+    'mod_d'           = @{ Name = 'Mod D (parcalama)';       Args = '-4 --dns-addr 1.1.1.1 --dns-port 53'; ShortDns = '1.1.1.1 + -4'; Base = $false }
 }
 
 $script:KacakLegacyMap = @{
@@ -300,7 +305,7 @@ function Invoke-KacakSmartPicker {
             @{ Key = 'mod_d'; Label = 'Mod D (parcalama)';       Flag = '-4' }
         )
         foreach ($m in $mods) {
-            $modArgs = [regex]::Replace($bestBase.Args, '-5\s+--set-ttl\s+5', $m.Flag)
+            $modArgs = [regex]::Replace($bestBase.Args, '-(5|9)(\s+--set-ttl\s+\d+)?', $m.Flag)
             $fullName = "$($m.Label) + $($bestBase.Name)"
             if ($OnProgress) { & $OnProgress ("Ek mod deneniyor: $fullName...") }
             if (-not (Start-KacakEngineRaw -ArgsStr $modArgs -Label $m.Key)) { continue }
