@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.jpg" alt="KacakDPI Banner" width="100%" />
+</p>
+
 # KacakDPI (v2.0)
 
 [![Son Sürümü İndir (ZIP)](https://img.shields.io/badge/İndir-KacakDPI%20v2.0%20(.zip)-10b981?style=for-the-badge)](https://github.com/Rumexus0/kacakdpi/releases/latest)
